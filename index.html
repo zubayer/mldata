@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Credit default learning studio</title>
+<meta name="claude:search" content="A project-based learning studio built from a credit card default classification notebook on the UCI Taiwan dataset. It maps the notebook's pipeline stage by stage, lists re-run results and issues to fix, and teaches Lesson 1 with a code explorer, two small labs, a quiz with hints and a Colab task. Looks like a calm engineering logbook with teal accents; a data science and machine learning course page with progress tracking.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: phone-first single column, a sticky strip of five views, logbook-style ruled sections. Class colors follow the notebook's own charts: blue = no default, red = default. */
+:root{--bg:#EDF1F0;--surface:#FFFFFF;--ink:#14212B;--muted:#52616B;--line:#CAD4D2;--accent:#0A6C74;--accent-ink:#FFFFFF;--no:#3B78A8;--yes:#C5432E;--warn:#8A5A00;--good:#1F7A4D;--code:#F2F5F4;--disp:"IBM Plex Sans Condensed","Arial Narrow",Arial,sans-serif;--body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#10181E;--surface:#18232B;--ink:#E6ECEB;--muted:#9BABB0;--line:#2E3D46;--accent:#4FC0C4;--accent-ink:#06282A;--no:#6FA8D6;--yes:#F0806A;--warn:#E2B04A;--good:#5CC792;--code:#0C1318}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#10181E;--surface:#18232B;--ink:#E6ECEB;--muted:#9BABB0;--line:#2E3D46;--accent:#4FC0C4;--accent-ink:#06282A;--no:#6FA8D6;--yes:#F0806A;--warn:#E2B04A;--good:#5CC792;--code:#0C1318}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--body)}
+h1,h2,h3{font-family:var(--disp);line-height:1.2;text-wrap:balance;margin:0}
+h1{font-size:1.75rem}h2{font-size:1.35rem;margin-top:8px}h3{font-size:1.08rem}
+p{margin:0}a{color:var(--accent)}code,pre,.mono{font-family:var(--mono);font-size:.86em}
+main{max-width:720px;margin:0 auto;padding:16px 16px 72px;display:flex;flex-direction:column;gap:20px}
+.view{display:flex;flex-direction:column;gap:16px;scroll-margin-top:120px}.stack{display:flex;flex-direction:column;gap:10px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.muted{color:var(--muted)}.small{font-size:.875rem}.num{font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.875rem}th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{font-weight:600;color:var(--muted);white-space:nowrap}td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+button,select,input,textarea{font:inherit;color:inherit}
+.btn{background:var(--accent);color:var(--accent-ink);border:0;border-radius:6px;padding:10px 14px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-block}
+.btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.chip{display:inline-block;font-size:.75rem;font-weight:600;padding:1px 8px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+.chip.exec{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}.chip.saved{border-color:var(--accent);color:var(--accent)}.chip.illus{border-style:dashed;color:var(--muted)}
+.chip.high{border-color:var(--yes);color:var(--yes)}.chip.med{border-color:var(--warn);color:var(--warn)}.chip.low{color:var(--muted)}.chip.ok{border-color:var(--good);color:var(--good)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.top .in{max-width:720px;margin:0 auto;padding:8px 16px 0}
+.brand{font-family:var(--disp);font-weight:700;font-size:1rem;letter-spacing:.01em}
+.tabs{display:flex;gap:4px;overflow-x:auto;margin-top:6px}
+.tabs a{padding:8px 10px;text-decoration:none;color:var(--muted);font-weight:500;font-size:.92rem;white-space:nowrap;border-bottom:3px solid transparent}
+.tabs a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
+</style>
+<header class="top"><div class="in">
+  <div class="brand">Credit default learning studio</div>
+  <nav class="tabs" aria-label="Studio views">
+    <a href="#project" data-tab="project">Project map</a>
+    <a href="#evidence" data-tab="evidence">Evidence</a>
+    <a href="#path" data-tab="path">Learning path</a>
+    <a href="#lesson-1" data-tab="lesson-1">Lesson 1</a>
+    <a href="#progress" data-tab="progress">Progress</a>
+  </nav>
+</div></header>
+
+<main>
+
+<!-- ===================== PROJECT MAP ===================== -->
+<style>
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fact{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:10px 12px}
+.fact b{display:block;font-family:var(--disp);font-size:1.4rem;line-height:1.15;font-variant-numeric:tabular-nums}
+.stage{background:var(--surface);border:1px solid var(--line);border-radius:6px}
+.stage summary{cursor:pointer;padding:10px 12px;display:flex;gap:10px;align-items:baseline;list-style:none}
+.stage summary::-webkit-details-marker{display:none}
+.stage .n{font-family:var(--mono);color:var(--muted);min-width:1.6em}
+.stage .t{font-weight:600;flex:1}.stage .c{font-family:var(--mono);font-size:.78rem;color:var(--muted);white-space:nowrap}
+.stage .body{padding:0 12px 12px 12px;display:flex;flex-direction:column;gap:6px;font-size:.94rem}
+.stage .io{font-family:var(--mono);font-size:.82rem;background:var(--code);padding:6px 8px;border-radius:4px;overflow-x:auto;white-space:nowrap}
+.flag{border-left:3px solid var(--warn);padding-left:8px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.85rem}
+</style>
+<section class="view" id="project">
+  <div class="stack">
+    <p class="muted small">IE 5331 final project · Sams Zubayer Mridha</p>
+    <h1>Credit card default prediction, re-run and mapped</h1>
+    <p>Your notebook is the textbook here. I read all 105 cells of <span class="mono">BEST_OF_ BEST_Credit_Card_Default_Polished_Final.ipynb</span> (saved 5 May 2026), then re-ran its pipeline on your own dataset file on 17 Dec 2026. Nothing in your Drive was changed.</p>
+  </div>
+
+  <div class="panel" style="border-left:4px solid var(--accent)">
+    <h3>Your next step</h3>
+    <p>Lesson 1 starts at the first real code cell and ends with the question an interviewer asks first: is 81% accuracy good?</p>
+    <div><a class="btn" href="#lesson-1">Start Lesson 1</a></div>
+  </div>
+
+  <div class="facts">
+    <div class="fact"><b>30,000 × 23</b><span class="small">clients × predictors, plus 1 target column</span></div>
+    <div class="fact"><b>22.12%</b><span class="small">defaulted (6,636 of 30,000)</span></div>
+    <div class="fact"><b>0.7745</b><span class="small">final model test ROC AUC (Random Forest)</span></div>
+    <div class="fact"><b>All matched</b><span class="small">every printed number reproduced within 0.0001</span></div>
+  </div>
+
+  <div class="panel">
+    <h3>How to read the evidence labels</h3>
+    <div class="legend">
+      <span><span class="chip exec">Executed</span> re-run here on your data</span>
+      <span><span class="chip saved">Saved</span> printed in your notebook</span>
+      <span><span class="chip illus">Illustrative</span> made-up teaching numbers</span>
+    </div>
+    <p class="small muted">ROC AUC = Receiver Operating Characteristic, Area Under the Curve: how well a model ranks defaulters above non-defaulters (0.5 = coin flip, 1.0 = perfect). CV = cross-validation: scoring a model on slices of the training data it did not learn from.</p>
+    <p class="small">Sources: <a href="https://drive.google.com/drive/folders/14aGRe45eiRHFhc_VS1jbhw7p3iebeTSY">your Data Science and Machine Learning folder</a> · <a href="https://drive.google.com/file/d/192Gw5NCb_rHwnTyffK3LBy4giSQRBM6t/view?usp=drivesdk">dataset file</a> · <a href="https://archive.ics.uci.edu/dataset/350/default+of+credit+card+clients">UCI data dictionary</a></p>
+  </div>
+
+  <h2>The pipeline, stage by stage</h2>
+  <p class="muted small">Tap a stage. “Cells” are positions in your notebook, counted from 0.</p>
+  <div class="stack">
+    <details class="stage"><summary><span class="n">1</span><span class="t">Frame the problem</span><span class="c">cell 1</span></summary><div class="body"><p>Predict whether a client defaults next month, compare several classifiers, pick one by cross-validation, test it once.</p><div class="io">in: a bank's question → out: target = default (1 yes, 0 no)</div><p class="muted">Taught in Lesson 1.</p></div></details>
+    <details class="stage"><summary><span class="n">2</span><span class="t">Imports and settings</span><span class="c">cell 3</span></summary><div class="body"><p>Loads NumPy, pandas, Matplotlib, Seaborn and 20 scikit-learn tools; fixes the random seed at 42.</p><div class="io">in: nothing → out: tools in memory, RANDOM_STATE = 42</div><p class="muted">Taught in Lesson 2.</p></div></details>
+    <details class="stage" open><summary><span class="n">3</span><span class="t">Load the data</span><span class="c">cell 5</span></summary><div class="body"><p>Reads the CSV using the second header row, drops the ID column, renames the target to <span class="mono">default</span>.</p><div class="io">in: CSV, 30,002 lines → out: DataFrame (30000, 24), default rate 0.2212, 0 missing</div><p><span class="chip exec">Executed</span> matches the saved output. <b>Lesson 1 lives here.</b></p></div></details>
+    <details class="stage"><summary><span class="n">4</span><span class="t">Inspect and recode</span><span class="c">cells 6–11</span></summary><div class="body"><p>Checks types and summary statistics, merges undocumented category codes into “others”, counts missing values and duplicates.</p><div class="io">EDUCATION 0, 5, 6 → 4 (345 rows) · MARRIAGE 0 → 3 (54 rows) · 35 duplicate rows</div><p class="flag">The text in cell 12 says there are no duplicate rows. The output above it says 35.</p><p class="muted">Taught in Lesson 3.</p></div></details>
+    <details class="stage"><summary><span class="n">5</span><span class="t">Outliers and correlation</span><span class="c">cells 14–18</span></summary><div class="body"><p>Flags extreme values with a 3 × IQR rule (IQR = interquartile range, the middle 50% spread) and keeps them; ranks features by correlation with the target. PAY_0 leads at 0.325.</p><div class="io">in: all 30,000 rows → out: outlier counts, heatmap, top-10 bar chart</div><p class="flag">Done on all rows, before the split.</p><p class="muted">Taught in Lesson 4.</p></div></details>
+    <details class="stage"><summary><span class="n">6</span><span class="t">Separate X and y</span><span class="c">cell 21</span></summary><div class="body"><p>y is the target. X holds 23 predictors: 14 money and age columns, 6 repayment-status columns treated as numbers, 3 categories to be one-hot encoded.</p><div class="io">in: df (30000, 24) → out: X (30000, 23), y (30000,)</div><p class="muted">Taught in Lesson 5.</p></div></details>
+    <details class="stage"><summary><span class="n">7</span><span class="t">Visual exploration</span><span class="c">cells 24–36</span></summary><div class="body"><p>Class balance, histograms, boxplots by class, default rate by category and by PAY_0.</p><div class="io">in: df → out: 6 figures</div><p class="muted">Taught in Lesson 4.</p></div></details>
+    <details class="stage"><summary><span class="n">8</span><span class="t">Train and test split</span><span class="c">cell 39</span></summary><div class="body"><p>80/20 split, stratified so both parts keep the same default rate.</p><div class="io">train 24,000 (22.12% default) · test 6,000 (22.12% default)</div><p><span class="chip exec">Executed</span> 5,309 and 1,327 defaulters. 7 test rows are identical to a training row.</p><p class="muted">Taught in Lesson 5.</p></div></details>
+    <details class="stage"><summary><span class="n">9</span><span class="t">Preprocessing pipeline</span><span class="c">cell 41</span></summary><div class="body"><p>Numbers: fill gaps with the median, then standardize. Categories: fill with the most frequent value, then one-hot encode. Wrapped in a Pipeline so each cross-validation fold learns its own scaling.</p><div class="io">in: X_train (24000, 23) → out: matrix (24000, 26)</div><p class="muted">Taught in Lesson 6.</p></div></details>
+    <details class="stage"><summary><span class="n">10</span><span class="t">First model: logistic regression</span><span class="c">cells 43–44</span></summary><div class="body"><p>Scored with 5-fold stratified cross-validation.</p><div class="io">CV ROC AUC 0.7272 ± 0.0115 · accuracy 0.8108 · F1 0.3641</div><p class="flag">Called the baseline, but no do-nothing baseline was measured.</p><p class="muted">Taught in Lessons 1 and 7.</p></div></details>
+    <details class="stage"><summary><span class="n">11</span><span class="t">Regularization and Lasso selection</span><span class="c">cells 46–60</span></summary><div class="body"><p>Sweeps 11 values of C for L2 (Ridge) and L1 (Lasso) penalties, applies the one-standard-error rule, refits on Lasso-kept features.</p><div class="io">best C = 3.1623 for both, CV AUC 0.7272 · Lasso keeps 25 of 26 · reduced model 0.7274</div><p class="flag">The 1-SE note in cell 49 quotes 0.76 and 0.75; the run printed 0.7272.</p><p class="muted">Taught in Lesson 10.</p></div></details>
+    <details class="stage"><summary><span class="n">12</span><span class="t">Linear SVM and Random Forest</span><span class="c">cells 63–65</span></summary><div class="body"><p>A calibrated linear Support Vector Machine with fixed C = 1, and a Random Forest tuned over 8 settings.</p><div class="io">SVM CV AUC 0.7241 · forest best: depth 10, leaf 5, 200 trees → 0.7826</div><p><span class="chip exec">Executed</span> forests with no depth limit scored 0.99999 on their own training folds and 0.768 on held-out folds.</p><p class="muted">Taught in Lesson 11.</p></div></details>
+    <details class="stage"><summary><span class="n">13</span><span class="t">Compare and select</span><span class="c">cells 67–91</span></summary><div class="body"><p>Table and charts for six models, then selection by highest CV AUC.</p><div class="io">selected: Random Forest, 0.7826 ± 0.0033</div><p class="flag">Test-set charts for all six models appear in cells 77–88, before the selection in cell 91.</p><p class="muted">Taught in Lessons 8, 9 and 12.</p></div></details>
+    <details class="stage"><summary><span class="n">14</span><span class="t">Test evaluation</span><span class="c">cells 93–100</span></summary><div class="body"><p>The chosen forest scored once on the 6,000 held-out clients at threshold 0.5.</p><div class="io">AUC 0.7745 · accuracy 0.8157 · precision 0.6576 · recall 0.3474 · F1 0.4546</div><p><span class="chip exec">Executed</span> 461 defaulters caught, 866 missed, 240 false alarms.</p><p class="muted">Taught in Lessons 8 and 12.</p></div></details>
+    <details class="stage"><summary><span class="n">15</span><span class="t">Interpretation</span><span class="c">cells 103–104</span></summary><div class="body"><p>Forest feature importances (PAY_0 at 0.279) and six key findings.</p><div class="io">in: fitted forest → out: top-15 importance chart, findings</div><p class="flag">The fairness sentence has no subgroup numbers behind it.</p><p class="muted">Taught in Lesson 13.</p></div></details>
+  </div>
+</section>
+
+<!-- ===================== EVIDENCE ===================== -->
+<style>
+.bars{display:flex;flex-direction:column;gap:8px}
+.bar{display:grid;grid-template-columns:1fr;gap:2px}
+.bar .lab{display:flex;justify-content:space-between;gap:8px;font-size:.88rem}
+.bar .track{height:14px;background:var(--code);border-radius:3px;overflow:hidden}
+.bar .fill{height:100%;background:var(--no)}.bar .fill.y{background:var(--yes)}.bar .fill.a{background:var(--accent)}
+.issue{display:flex;flex-direction:column;gap:4px;padding:10px 0;border-bottom:1px solid var(--line)}.issue:last-child{border-bottom:0}
+.issue .h{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.issue .h b{flex:1;min-width:200px}
+</style>
+<section class="view" id="evidence">
+  <div class="stack">
+    <h1>What the re-run confirmed</h1>
+    <p>Run environment: Python 3.13, scikit-learn 1.9.1, pandas 3.0.5, seed 42, 221 seconds. Every number your notebook printed came back within 0.0001.</p>
+  </div>
+
+  <div class="panel">
+    <h3>Results register</h3>
+    <p class="small muted">AUC columns are ROC AUC. Test columns use threshold 0.5. Your notebook prints test numbers only for the forest; the other test rows come from the re-run.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Model</th><th class="r">CV AUC</th><th class="r">± std</th><th class="r">Train AUC</th><th class="r">Test AUC</th><th class="r">Test acc.</th><th class="r">Test recall</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td>Random Forest (selected)</td><td class="r">0.7826</td><td class="r">0.0033</td><td class="r">0.8497</td><td class="r">0.7745</td><td class="r">0.8157</td><td class="r">0.3474</td><td><span class="chip saved">Saved</span> <span class="chip exec">Executed</span></td></tr>
+        <tr><td>Logistic, Lasso-selected</td><td class="r">0.7274</td><td class="r">0.0116</td><td class="r">0.7296</td><td class="r">0.7100</td><td class="r">0.8090</td><td class="r">0.2442</td><td><span class="chip saved">Saved</span> CV, train · <span class="chip exec">Executed</span> all</td></tr>
+        <tr><td>Logistic L1 (Lasso)</td><td class="r">0.7272</td><td class="r">0.0116</td><td class="r">0.7296</td><td class="r">0.7099</td><td class="r">0.8090</td><td class="r">0.2449</td><td>same</td></tr>
+        <tr><td>Logistic L2 (Ridge)</td><td class="r">0.7272</td><td class="r">0.0115</td><td class="r">0.7297</td><td class="r">0.7101</td><td class="r">0.8087</td><td class="r">0.2442</td><td>same</td></tr>
+        <tr><td>Logistic (first model)</td><td class="r">0.7272</td><td class="r">0.0115</td><td class="r">0.7296</td><td class="r">0.7101</td><td class="r">0.8088</td><td class="r">0.2442</td><td>same</td></tr>
+        <tr><td>Linear SVM</td><td class="r">0.7241</td><td class="r">0.0116</td><td class="r">0.7263</td><td class="r">0.7066</td><td class="r">0.8087</td><td class="r">0.2404</td><td>same</td></tr>
+        <tr><td>Always predict “no default”</td><td class="r">0.5000</td><td class="r">—</td><td class="r">—</td><td class="r">0.5000</td><td class="r">0.7788</td><td class="r">0.0000</td><td><span class="chip exec">Executed</span> not in notebook</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="panel">
+    <h3>Test accuracy next to the do-nothing line</h3>
+    <p class="small muted">6,000 test clients, threshold 0.5. Bars start at 0%.</p>
+    <div class="bars" role="img" aria-label="Test accuracy: always no default 77.88 percent, logistic regression 80.88 percent, Random Forest 81.57 percent">
+      <div class="bar"><div class="lab"><span>Always “no default”</span><span class="num">77.88%</span></div><div class="track"><div class="fill" style="width:77.88%"></div></div></div>
+      <div class="bar"><div class="lab"><span>Logistic regression</span><span class="num">80.88%</span></div><div class="track"><div class="fill a" style="width:80.88%"></div></div></div>
+      <div class="bar"><div class="lab"><span>Random Forest</span><span class="num">81.57%</span></div><div class="track"><div class="fill a" style="width:81.57%"></div></div></div>
+    </div>
+    <p class="small">The final model is 3.7 points above a model that never flags anyone. Lesson 1 explains why that gap, and not the 81.57%, is the number to talk about.</p>
+  </div>
+
+  <div class="panel">
+    <h3>What is solid</h3>
+    <ul class="small" style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px">
+      <li>Scaling and encoding sit inside a Pipeline, so each cross-validation fold learns them from its own training part. No preprocessing leakage.</li>
+      <li>The split is stratified and seeded; all six models are scored on the same five folds.</li>
+      <li>The final model was chosen by cross-validation score, and its test AUC (0.7745) sits close to its CV AUC (0.7826).</li>
+      <li>The whole notebook reproduces under a newer scikit-learn version.</li>
+    </ul>
+  </div>
+
+  <div class="panel">
+    <h3>Twelve things to fix or be ready to defend</h3>
+    <p class="small muted">Each one becomes practice in the lesson named at the end. All figures are from the re-run.</p>
+    <div>
+      <div class="issue"><div class="h"><b>Text says “no duplicate rows”; the output says 35</b><span class="chip high">High</span></div><p class="small">Cell 12 contradicts cell 11. With ID kept there are 0 duplicates; once ID is dropped, 35 rows repeat another row. 7 test rows equal a training row. <span class="muted">Lesson 3</span></p></div>
+      <div class="issue"><div class="h"><b>The one-standard-error note quotes numbers the run never produced</b><span class="chip high">High</span></div><p class="small">Cell 49 says best CV AUC 0.76, threshold 0.75, simpler C = 1. The run gave 0.7272. Recomputed: threshold 0.7221, and the simplest Lasso inside it is C = 0.01, keeping 15 of 26 columns. Cell 48 types 0.01 in by hand instead of computing it. <span class="muted">Lesson 10</span></p></div>
+      <div class="issue"><div class="h"><b>The test set was looked at before the model was chosen</b><span class="chip high">High</span></div><p class="small">Cells 77, 82, 84 and 88 score all six models on the test set; selection happens in cell 91. The choice itself used CV AUC, so say that plainly if asked, and say the test set was viewed early. <span class="muted">Lesson 12</span></p></div>
+      <div class="issue"><div class="h"><b>“Small train–test gap” is the wrong comparison</b><span class="chip med">Medium</span></div><p class="small">Forest train AUC 0.8497 against test 0.7745 is a gap of 0.0752, and precision falls from 0.79 to 0.66. The fair pair is CV 0.7826 against test 0.7745, a gap of 0.008. <span class="muted">Lessons 11, 12</span></p></div>
+      <div class="issue"><div class="h"><b>No do-nothing baseline</b><span class="chip med">Medium</span></div><p class="small">Always predicting “no default” scores 77.88% accuracy. Your models score 80.9% to 81.6% on the test set. <span class="muted">Lesson 1</span></p></div>
+      <div class="issue"><div class="h"><b>The top Lasso coefficient is not comparable to the others</b><span class="chip med">Medium</span></div><p class="small">EDUCATION_4 leads at −1.16, but it is an unscaled 0/1 column for 386 training clients (7.3% default rate) built partly from undocumented codes, ranked against standardized columns. Finding 4 then says demographics sit far down every ranking. <span class="muted">Lessons 10, 13</span></p></div>
+      <div class="issue"><div class="h"><b>The fairness sentence has no evidence behind it</b><span class="chip med">Medium</span></div><p class="small">No subgroup results were computed, and SEX, AGE, MARRIAGE and EDUCATION are model inputs. <span class="muted">Lesson 13</span></p></div>
+      <div class="issue"><div class="h"><b>Models were not tuned equally</b><span class="chip med">Medium</span></div><p class="small">The forest got an 8-setting grid search; the SVM ran once at C = 1. The section intro calls both “nonlinear”, but this SVM is linear. <span class="muted">Lesson 11</span></p></div>
+      <div class="issue"><div class="h"><b>Repayment codes are treated as a straight number scale</b><span class="chip low">Low</span></div><p class="small">The UCI dictionary defines −1 (paid duly) and 1 to 9 (months late); it does not define −2 or 0, though the chart label in cell 36 gives them meanings. Training default rates: −2 → 12.7%, −1 → 16.6%, 0 → 12.8%, 1 → 34.4%, 2 → 69.4%. <span class="muted">Lessons 3, 4</span></p></div>
+      <div class="issue"><div class="h"><b>Exploration used all 30,000 rows</b><span class="chip low">Low</span></div><p class="small">Correlations with the target and class-wise charts were made before the split, so the test rows informed what you saw. <span class="muted">Lessons 4, 5</span></p></div>
+      <div class="issue"><div class="h"><b>Threshold tuning is promised and never done</b><span class="chip low">Low</span></div><p class="small">Cell 73 says it comes “below”. At 0.5 the final model misses 866 of 1,327 test defaulters. <span class="muted">Lesson 8</span></p></div>
+      <div class="issue"><div class="h"><b>Loose ends</b><span class="chip low">Low</span></div><p class="small">Cell 77 computes a cross_val_predict result and overwrites it; cell 25 has leftover “List item” bullets; cell 51 says 24 features (it is 23, or 26 after encoding); the comparison table in cell 67 ranks models on training-set metrics. <span class="muted">Lesson 12</span></p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== LEARNING PATH ===================== -->
+<style>
+.lesson-row{display:grid;grid-template-columns:2.2em 1fr;gap:4px 8px;padding:10px 0;border-bottom:1px solid var(--line)}.lesson-row:last-child{border-bottom:0}
+.lesson-row .k{font-family:var(--mono);color:var(--muted)}.lesson-row .meta{grid-column:2;font-size:.84rem;color:var(--muted)}
+</style>
+<section class="view" id="path">
+  <div class="stack">
+    <h1>Learning path</h1>
+    <p>Sixteen lessons, ordered so each one unlocks the next cells of your notebook. Module codes (M05 and so on) point to the curriculum file in your instruction pack. A lesson is built when you reach it, so its content can use what your earlier answers showed.</p>
+  </div>
+  <div class="panel">
+    <div class="lesson-row"><span class="k">1</span><span><a href="#lesson-1"><b>One row, one client, and the 22% that sets the bar</b></a> <span class="chip ok">Ready</span></span><span class="meta">Cell 5 · M05 pandas, M11 baseline · DataFrame, shape, mean of a 0/1 column, do-nothing baseline</span></div>
+    <div class="lesson-row"><span class="k">2</span><span><b>Imports and the notebook environment</b> <span class="chip low">Queued</span></span><span class="meta">Cell 3 · M03 · every import, alias and setting, and what breaks without each</span></div>
+    <div class="lesson-row"><span class="k">3</span><span><b>Inspecting and recoding a table</b> <span class="chip low">Queued</span></span><span class="meta">Cells 6–11 · M05, M09 · info, describe, unique, replace, duplicates; the 35-row question</span></div>
+    <div class="lesson-row"><span class="k">4</span><span><b>Reading your own charts</b> <span class="chip low">Queued</span></span><span class="meta">Cells 14–36 · M07, M10 · IQR, correlation, histograms, boxplots, crosstab; what each can and cannot show</span></div>
+    <div class="lesson-row"><span class="k">5</span><span><b>X, y and the stratified split</b> <span class="chip low">Queued</span></span><span class="meta">Cells 21, 39 · M11, M12 · features, target, holdout, stratify, seeds</span></div>
+    <div class="lesson-row"><span class="k">6</span><span><b>Pipelines and leakage</b> <span class="chip low">Queued</span></span><span class="meta">Cell 41 · M12 · imputing, scaling, one-hot encoding, fit against transform</span></div>
+    <div class="lesson-row"><span class="k">7</span><span><b>Logistic regression and cross-validation</b> <span class="chip low">Queued</span></span><span class="meta">Cells 43–44 · M17, M19 · sigmoid, odds, 5 folds, mean ± spread</span></div>
+    <div class="lesson-row"><span class="k">8</span><span><b>Confusion matrix and the threshold</b> <span class="chip low">Queued</span></span><span class="meta">Cells 86–93 · M18, M23 · precision, recall, F1; a threshold lab on your forest's real scores</span></div>
+    <div class="lesson-row"><span class="k">9</span><span><b>ROC and precision–recall curves</b> <span class="chip low">Queued</span></span><span class="meta">Cells 75–84 · M18 · what AUC and average precision measure</span></div>
+    <div class="lesson-row"><span class="k">10</span><span><b>L1, L2 and the one-standard-error rule</b> <span class="chip low">Queued</span></span><span class="meta">Cells 46–60 · M16 · C, shrinkage, sparsity, odds ratios, fixing the 1-SE note</span></div>
+    <div class="lesson-row"><span class="k">11</span><span><b>SVM, Random Forest and overfitting</b> <span class="chip low">Queued</span></span><span class="meta">Cells 63–65 · M20, M21 · margins, trees, bagging, grid search; 0.99999 against 0.768</span></div>
+    <div class="lesson-row"><span class="k">12</span><span><b>Honest model selection</b> <span class="chip low">Queued</span></span><span class="meta">Cells 67–100 · M19 · same folds, test-set discipline, train against CV against test</span></div>
+    <div class="lesson-row"><span class="k">13</span><span><b>Interpretation, fairness and limits</b> <span class="chip low">Queued</span></span><span class="meta">Cells 103–104 · M23, M29 · importance caveats, subgroup checks, what a class project cannot claim</span></div>
+    <div class="lesson-row"><span class="k">14</span><span><b>Rebuild from a blank notebook</b> <span class="chip low">Queued</span></span><span class="meta">M30 · nine checkpoints with automatic checks, scaffolding removed step by step</span></div>
+    <div class="lesson-row"><span class="k">15</span><span><b>Transfer: predicting equipment failure</b> <span class="chip low">Queued</span></span><span class="meta">M28 · the same method on a maintenance problem with rarer failures and time-ordered data</span></div>
+    <div class="lesson-row"><span class="k">16</span><span><b>Interview and portfolio evidence</b> <span class="chip low">Queued</span></span><span class="meta">30-second, 2-minute and deep-dive answers; resume lines from verified numbers only</span></div>
+  </div>
+</section>
+
+<!-- ===================== LESSON 1 ===================== -->
+<style>
+.steps{display:flex;flex-wrap:wrap;gap:6px;font-size:.8rem;color:var(--muted)}.steps span{border:1px solid var(--line);border-radius:999px;padding:1px 8px}
+.opts{display:flex;flex-direction:column;gap:6px}
+.opt{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--line);border-radius:6px;padding:8px 10px;cursor:pointer;background:var(--surface)}
+.opt input{margin-top:5px}.opt.sel{border-color:var(--accent)}
+.fb{border-left:4px solid var(--line);padding:6px 10px;font-size:.93rem;background:var(--code);border-radius:0 4px 4px 0}
+.fb.good{border-color:var(--good)}.fb.bad{border-color:var(--yes)}.fb.hint{border-color:var(--warn)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input[type=text],input[type=number],select,textarea{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px 10px;max-width:100%}
+textarea{width:100%;min-height:96px;font-family:var(--body)}textarea.mono{font-family:var(--mono);font-size:.82rem}
+pre{margin:0;background:var(--code);border:1px solid var(--line);border-radius:6px;padding:10px;overflow-x:auto;line-height:1.5}
+.codeline{display:block;width:100%;text-align:left;background:transparent;border:0;border-left:3px solid transparent;padding:3px 8px;font-family:var(--mono);font-size:.8rem;white-space:pre;cursor:pointer;color:var(--ink)}
+.codeline[aria-pressed="true"]{border-left-color:var(--accent);background:var(--surface)}
+.codebox{background:var(--code);border:1px solid var(--line);border-radius:6px;padding:6px 0;overflow-x:auto}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:.92rem}.kv dt{color:var(--muted);white-space:nowrap}.kv dd{margin:0}
+.waffle{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;max-width:300px}
+.sq{aspect-ratio:1;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;line-height:1}
+.sq.tn{background:var(--no);opacity:.35}.sq.fp{border:2px solid var(--no);color:var(--no)}.sq.tp{background:var(--yes);color:#fff}.sq.fn{border:2px dashed var(--yes);color:var(--yes)}
+.key{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:.84rem}.key span{display:flex;gap:6px;align-items:center}.key .sq{width:16px;flex:none}
+.stat{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.stat div{border:1px solid var(--line);border-radius:6px;padding:6px 10px}.stat b{display:block;font-family:var(--disp);font-size:1.25rem;font-variant-numeric:tabular-nums}
+tr.hit td{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.q{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px}.q:first-of-type{border-top:0;padding-top:0}
+.qn{font-family:var(--mono);color:var(--muted);font-size:.8rem}
+</style>
+<section class="view" id="lesson-1">
+  <div class="stack">
+    <p class="muted small">Lesson 1 · notebook cell 5 · modules M05 and M11 · about 35 minutes</p>
+    <h1>One row, one client, and the 22% that sets the bar</h1>
+    <p><b>By the end you can:</b> say what one row of your dataset is, read <span class="mono">df.shape</span>, explain why the average of a 0/1 column is a rate, and judge an accuracy figure against the do-nothing baseline.</p>
+    <div class="steps"><span>1 Predict</span><span>2 Picture it</span><span>3 By hand</span><span>4 Your code</span><span>5 Two labs</span><span>6 Check yourself</span><span>7 Colab task</span></div>
+    <p class="small"><span class="chip exec">Executed</span> Every project number in this lesson was re-run on your dataset. Made-up numbers are labeled <span class="chip illus">Illustrative</span>.</p>
+  </div>
+
+  <div class="panel">
+    <h2>1 · Predict first</h2>
+    <p>Your final model is right about 81.57% of the 6,000 test clients. Before reading on: how good is that?</p>
+    <div class="opts" id="pred-opts" role="radiogroup" aria-label="Your prediction">
+      <label class="opt"><input type="radio" name="pred" id="pred-a" value="a"><span>Strong. Four out of five correct is a reliable model.</span></label>
+      <label class="opt"><input type="radio" name="pred" id="pred-b" value="b"><span>I can't tell until I know what a model that does nothing would score.</span></label>
+      <label class="opt"><input type="radio" name="pred" id="pred-c" value="c"><span>Weak. Anything under 90% is poor.</span></label>
+    </div>
+    <p class="small muted" id="pred-note">Pick one. Your first instinct is saved, and you'll revisit it in step 6.</p>
+  </div>
+
+  <div class="panel">
+    <h2>2 · Picture it</h2>
+    <p><b>The table.</b> Think of a filing cabinet with 30,000 index cards. Each card is one bank client. Every card has the same 23 boxes filled in (credit limit, age, six months of bills and payments) and one last box stamped a month later: defaulted, yes or no. In pandas the cabinet is a <b>DataFrame</b>, a card is a <b>row</b>, a box is a <b>column</b>, and the stamped box is the <b>target</b>.</p>
+    <p><b>The lazy inspector.</b> On a production line where 22 of every 100 units are defective, an inspector who stamps PASS on everything without looking is right 78 times out of 100. He also catches zero defects. Any real inspection has to beat him, and “percent correct” alone cannot tell you whether it does.</p>
+    <p>Here are your 6,000 test clients drawn as 100 squares (each square ≈ 60 clients). Switch inspectors and watch what changes.</p>
+    <div class="row"><label for="insp" class="small muted">Inspector</label>
+      <select id="insp"><option value="lazy">Always “no default”</option><option value="logit">Logistic regression</option><option value="rf">Random Forest (your final model)</option></select></div>
+    <div class="waffle" id="waffle" aria-hidden="true"></div>
+    <div class="key">
+      <span><i class="sq tp">✓</i>defaulter, caught</span><span><i class="sq fn">✕</i>defaulter, missed</span>
+      <span><i class="sq fp">!</i>false alarm</span><span><i class="sq tn"></i>non-defaulter, cleared</span>
+    </div>
+    <div class="stat" id="insp-stats" aria-live="polite"></div>
+    <p class="small muted" id="insp-src"></p>
+  </div>
+
+  <div class="panel">
+    <h2>3 · By hand, then the formula</h2>
+    <p><span class="chip illus">Illustrative</span> Ten clients, target column: <span class="mono">0 0 1 0 0 0 1 0 0 0</span></p>
+    <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px">
+      <li>Add them: 2. Divide by how many: 2 ÷ 10 = 0.2. Because every value is 0 or 1, the <b>mean is the share of ones</b>. The default rate is 20%.</li>
+      <li>The lazy inspector predicts 0 for all ten. He matches the eight zeros: accuracy 8 ÷ 10 = 0.8. He catches 0 of the 2 defaulters: recall 0 ÷ 2 = 0.</li>
+    </ul>
+    <p><b>In general.</b> If a share <i>p</i> of clients default, the always-no model has accuracy = 1 − <i>p</i> and recall = 0. Accuracy is (correct predictions) ÷ (all predictions). Recall is (defaulters caught) ÷ (all defaulters).</p>
+    <p><b>In your project.</b> <i>p</i> = 6,636 ÷ 30,000 = 0.2212, so the bar is 1 − 0.2212 = 0.7788. On the test set: 4,673 non-defaulters ÷ 6,000 = 77.88%.</p>
+    <div class="row"><label for="prev" class="small">If the default rate were</label><input type="range" id="prev" min="1" max="50" step="1" value="22" style="flex:1;min-width:140px"><output id="prev-out" class="num" for="prev"></output></div>
+    <p class="small muted"><span class="chip illus">Illustrative</span> The slider only applies the formula 1 − p. Your data sits at 22.12%.</p>
+    <p class="small"><b>Limit.</b> Beating the bar is necessary, not sufficient. Whether 34.74% recall is acceptable depends on what a missed defaulter costs against a false alarm, which your notebook does not estimate. That is Lesson 8.</p>
+  </div>
+
+  <div class="panel">
+    <h2>4 · Your code, line by line</h2>
+    <p class="small muted">Original source, cell 5, unchanged and read-only. Tap a line.</p>
+    <div class="codebox" id="code-lines"></div>
+    <div id="code-explain" class="stack" aria-live="polite"></div>
+    <p class="small"><span class="chip saved">Saved</span> <span class="chip exec">Executed</span> Output: <span class="mono">Dataset shape: (30000, 24)</span> · <span class="mono">Default rate: 0.2212</span> · <span class="mono">Missing values: 0</span></p>
+  </div>
+
+  <div class="panel">
+    <h2>5 · Lab: filter the real table</h2>
+    <p>These are the first 12 rows of your dataset, 9 of the 24 columns. A <b>filter</b> asks a yes/no question of every row and keeps the rows that answer yes. You met the same idea as a boolean mask in NumPy.</p>
+    <div class="row"><label for="flt" class="small muted">Filter</label><select id="flt"></select></div>
+    <pre id="flt-code" aria-label="pandas code for this filter"></pre>
+    <div class="row"><label for="flt-guess" class="small">How many of the 12 rows will be kept?</label><input type="number" id="flt-guess" min="0" max="12" inputmode="numeric" style="width:5.5em"><button class="btn" id="flt-go" type="button">Check my prediction</button></div>
+    <div id="flt-fb" aria-live="polite"></div>
+    <div class="scroll"><table id="flt-table"></table></div>
+    <p class="small muted"><span class="chip exec">Executed</span> Real rows 0–11. Twelve rows are far too few to conclude anything about default; the lab is for practicing the mechanics.</p>
+  </div>
+
+  <div class="panel">
+    <h2>6 · Check yourself</h2>
+    <p class="small muted">Eight questions. Hints cost nothing but are recorded, so your progress shows what you did unaided. The answer can be shown after two tries.</p>
+    <div id="quiz" class="stack"></div>
+  </div>
+
+  <div class="panel">
+    <h2>7 · Colab task: do it on the real file</h2>
+    <p>Fill the eight blanks (<span class="mono">____</span>), run it in Google Colab, and upload <span class="mono">default of credit card clients.csv</span> when asked. The checks at the bottom pass only when steps 1 to 4 are right. Step 5 has no check: report your two numbers.</p>
+    <pre id="colab-code"></pre>
+    <div class="row"><button class="btn" id="copy-code" type="button">Copy code</button><span class="small muted" id="copy-note"></span></div>
+    <p class="small muted">The checks were verified here against your dataset with a completed version. The Colab upload lines were not run here.</p>
+    <label for="colab-out"><b>Paste your full code and output here</b> <span class="small muted">(or send it in the chat)</span></label>
+    <textarea id="colab-out" class="mono" maxlength="8000" placeholder="Paste code + printed output"></textarea>
+    <label for="interview"><b>Interview answer, in your own words</b> <span class="small muted">“Your model is 82% accurate. Why isn't that enough to call it good?” Three sentences.</span></label>
+    <textarea id="interview" maxlength="1500"></textarea>
+    <label for="journal"><b>One-sentence journal</b> <span class="small muted">What is the one thing you'd tell yourself from last spring?</span></label>
+    <textarea id="journal" maxlength="400" style="min-height:56px"></textarea>
+    <p class="small muted" id="save-note"></p>
+    <p class="small">Scoring: I grade the task and the interview answer 0–3 on explanation, code and interpretation when you say you're done. Only then can a concept move to “independently demonstrated”.</p>
+  </div>
+
+  <div class="panel" style="border-left:4px solid var(--accent)">
+    <h3>What comes next</h3>
+    <p>Finish the Colab task, then tell me in the chat. I'll check your work, record the evidence, and build Lesson 2 on the import cell.</p>
+    <div><a class="btn ghost" href="#progress">See my progress</a></div>
+  </div>
+</section>
+
+<!-- ===================== PROGRESS ===================== -->
+<section class="view" id="progress">
+  <div class="stack">
+    <h1>Progress from evidence</h1>
+    <p>A concept moves up only when you do something that shows it. Reading a lesson counts as “introduced” and nothing more.</p>
+    <p class="small muted" id="sync-note"></p>
+  </div>
+  <div class="panel">
+    <h3>Lesson 1 concepts</h3>
+    <div class="scroll"><table id="prog-table"></table></div>
+    <p class="small muted">States: unseen → introduced → practiced → independently demonstrated → retained. The last two need your Colab task checked and a later review.</p>
+  </div>
+  <div class="panel">
+    <h3>Project checkpoints</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>Checkpoint</th><th>Status</th><th>Evidence</th></tr></thead>
+      <tbody>
+        <tr><td>Project inventory and source mapping</td><td>Done by Claude</td><td>105 cells read, pipeline re-run 17 Dec 2026</td></tr>
+        <tr><td>Define problem, target, data and decision</td><td id="cp-l1">Not started</td><td>Lesson 1</td></tr>
+        <tr><td>Recreate data loading and inspection</td><td id="cp-colab">Not started</td><td>Lesson 1 Colab task</td></tr>
+        <tr><td>Understand imports and environment</td><td>Not started</td><td>Lesson 2</td></tr>
+        <tr><td>Split, pipeline, models, evaluation, rebuild, transfer</td><td>Not started</td><td>Lessons 3–16</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+  <div class="panel">
+    <h3>Export</h3>
+    <p class="small">A plain-text record you can paste into your PROGRESS.md file or the chat.</p>
+    <div class="row"><button class="btn" id="exp-copy" type="button">Copy progress record</button><span class="small muted" id="exp-note"></span></div>
+    <label for="exp-text" class="small muted">Progress record</label>
+    <textarea id="exp-text" class="mono" readonly style="min-height:160px"></textarea>
+  </div>
+</section>
+
+</main>
+
+<script>
+"use strict";
+/* ---------- verified data (from the 17 Dec 2026 re-run) ---------- */
+const TEST = {n:6000, pos:1327};
+const INSP = {
+  lazy:{tn:4673,fp:0,fn:1327,tp:0,src:"Computed from the test labels. Not in your notebook."},
+  logit:{tn:4529,fp:144,fn:1003,tp:324,src:"Your first logistic regression, re-run. Your notebook shows this only as a chart."},
+  rf:{tn:4433,fp:240,fn:866,tp:461,src:"Matches your notebook's cell 93: accuracy 0.8157, recall 0.3474."}
+};
+const ROWS = [
+ [20000,2,2,1,24,2,3913,0,1],[120000,2,2,2,26,-1,2682,0,1],[90000,2,2,2,34,0,29239,1518,0],[50000,2,2,1,37,0,46990,2000,0],
+ [50000,1,2,1,57,-1,8617,2000,0],[50000,1,1,2,37,0,64400,2500,0],[500000,1,1,2,29,0,367965,55000,0],[100000,2,2,2,23,0,11876,380,0],
+ [140000,2,3,1,28,0,11285,3329,0],[20000,1,3,2,35,-2,0,0,0],[200000,2,3,2,34,0,11073,2306,0],[260000,2,1,2,51,-1,12261,21818,0]];
+const COLS = ["LIMIT_BAL","SEX","EDUCATION","MARRIAGE","AGE","PAY_0","BILL_AMT1","PAY_AMT1","default"];
+const col = (r,name)=>r[COLS.indexOf(name)];
+const FILTERS = [
+ {id:"f1",code:"df[df['default'] == 1]",say:"clients who defaulted",fn:r=>col(r,"default")===1},
+ {id:"f2",code:"df[df['PAY_0'] >= 1]",say:"clients at least one month late in September",fn:r=>col(r,"PAY_0")>=1},
+ {id:"f3",code:"df[df['LIMIT_BAL'] > 100000]",say:"clients with a credit limit above 100,000 NT dollars",fn:r=>col(r,"LIMIT_BAL")>100000},
+ {id:"f4",code:"df[df['AGE'] < 30]",say:"clients younger than 30",fn:r=>col(r,"AGE")<30},
+ {id:"f5",code:"df[(df['SEX'] == 2) & (df['PAY_0'] == 0)]",say:"clients coded SEX = 2 whose PAY_0 is 0",fn:r=>col(r,"SEX")===2&&col(r,"PAY_0")===0}
+];
+const CODE = [
+ {src:"df = pd.read_csv(io.BytesIO(uploaded[file_name]), header=1)",
+  mean:"Read the uploaded file into a table called df, taking column names from the second line of the file.",
+  io:"In: the raw bytes of a CSV file with 30,002 lines. Out: a DataFrame with 30,000 rows and 25 columns.",
+  parts:"pd is the nickname given to pandas in the import cell. read_csv is a pandas function. uploaded[file_name] looks up the file's bytes in a dictionary by its name. io.BytesIO(...) wraps those bytes so pandas can read them like a file. header=1 is a named argument: rows are counted from 0, so 1 means the second line.",
+  without:"Executed: with no header=1 the table comes back as (30001, 25), the columns are named X1, X2, … and the real names (LIMIT_BAL, SEX, …) sit in the first data row, which turns every column into text.",
+  slip:"Counting from 1. header=1 is the second row, header=0 the first."},
+ {src:"df.columns = df.columns.str.strip()",
+  mean:"Remove stray spaces from the start and end of every column name.",
+  io:"In: 25 column names. Out: the same 25 names, trimmed. The data is untouched.",
+  parts:"df.columns is an attribute (no parentheses): the list of names. .str opens text tools for all names at once. .strip() is a method call (parentheses) that trims spaces. The = stores the cleaned names back.",
+  without:"Usually nothing here, but one hidden space would make df['default '] and df['default'] different columns and cause a KeyError later.",
+  slip:"Forgetting to assign the result back. df.columns.str.strip() alone changes nothing."},
+ {src:"if 'ID' in df.columns:\n    df = df.drop(columns=['ID'])",
+  mean:"If there is a column called ID, remove it.",
+  io:"In: (30000, 25). Out: (30000, 24).",
+  parts:"if … in … asks a yes/no question. The indented line runs only when the answer is yes. drop(columns=['ID']) returns a new table without that column; the list brackets allow several names.",
+  without:"A model could treat the client number as a real predictor. ID carries no information about behavior, so any pattern it finds is noise.",
+  slip:"Writing df.drop(columns=['ID']) without df = in front. drop returns a copy; the original stays as it was."},
+ {src:"if 'default payment next month' in df.columns:\n    df = df.rename(columns={'default payment next month': 'default'})",
+  mean:"Give the target column a short name.",
+  io:"In and out: (30000, 24). Only one label changes.",
+  parts:"The curly braces make a dictionary: old name, colon, new name.",
+  without:"Everything still works, but every later line would need the long name with spaces.",
+  slip:"Misspelling the old name. rename silently does nothing when the old name is not found, which is why the if-check is useful."},
+ {src:"print(f\"\\nDataset shape: {df.shape}\")",
+  mean:"Print the table's size as (rows, columns).",
+  io:"Out: Dataset shape: (30000, 24)",
+  parts:"The f before the quotes makes an f-string: anything inside { } is computed and inserted. \\n starts a new line. df.shape is an attribute holding a pair of numbers, a tuple.",
+  without:"Nothing breaks, but you lose the fastest check that loading worked.",
+  slip:"Writing df.shape() with parentheses. shape is not a method; that raises TypeError: 'tuple' object is not callable."},
+ {src:"print(f\"Default rate: {df['default'].mean():.4f}\")",
+  mean:"Print the share of clients who defaulted, to four decimals.",
+  io:"In: one column of 30,000 zeros and ones. Out: Default rate: 0.2212",
+  parts:"df['default'] uses square brackets to pick one column, a Series. .mean() adds the values and divides by the count: 6,636 ÷ 30,000. :.4f after the value means show 4 digits after the decimal point.",
+  without:"You would not know the classes are unbalanced, and 81% accuracy would look better than it is.",
+  slip:"Executed: leaving off the parentheses, df['default'].mean, prints <bound method Series.mean of …> instead of a number."},
+ {src:"print(f\"Missing values: {df.isnull().sum().sum()}\")",
+  mean:"Count every empty cell in the whole table.",
+  io:"Out: Missing values: 0",
+  parts:"isnull() makes a same-size table of True/False. The first sum() counts the Trues in each column (24 numbers). The second sum() adds those 24 numbers into one.",
+  without:"A model would fail later on any empty cell, with a less helpful error message.",
+  slip:"Stopping at one sum(). You get 24 numbers, one per column, not a total."}
+];
+const QUIZ = [
+ {id:"q1",concept:"c1",type:"mc",prompt:"The file loads as (30000, 25). After df = df.drop(columns=['ID']), what does df.shape show?",
+  opts:[["(30000, 24)",true,"One column gone, all rows kept."],["(29999, 25)",false,"That would be one row removed. drop(columns=…) removes a column."],["(30000, 25)",false,"That is the size before the drop. The line assigns the result back to df, so the change sticks."],["(24, 30000)",false,"shape is always (rows, columns), in that order."]],
+  hints:["shape is written (rows, columns).","Dropping a column leaves the number of clients unchanged."]},
+ {id:"q2",concept:"c2",type:"num",prompt:"y holds 0, 1, 0, 0, 1, 0, 0, 0, 1, 0. What does y.mean() return?",
+  ok:v=>Math.abs(v-0.3)<0.0006||Math.abs(v-30)<0.06,
+  wrong:v=>v===3?"3 is the sum. The mean divides the sum by how many values there are.":"Add the values, then divide by the count of values.",
+  right:"3 ones out of 10 values: 0.3, a 30% rate.",hints:["Count the ones.","There are 10 values in total."]},
+ {id:"q3",concept:"c3",type:"num",prompt:"Your test set has 6,000 clients; 1,327 defaulted. A model that predicts “no default” for everyone gets what accuracy, in percent?",
+  ok:v=>(v>=77.8&&v<=77.95)||(v>=0.778&&v<=0.7795),
+  wrong:v=>Math.abs(v-22.12)<0.3||Math.abs(v-0.2212)<0.003?"That is the share who defaulted. The always-no model is right about everyone else.":(Math.abs(v-4673)<1?"4,673 is the count it gets right. Divide by 6,000 to get the share.":"How many clients did not default? The model is right about exactly those."),
+  right:"6,000 − 1,327 = 4,673 correct. 4,673 ÷ 6,000 = 77.88%.",hints:["It is right about every client who did not default.","(6,000 − 1,327) ÷ 6,000."]},
+ {id:"q4",concept:"c4",type:"mc",prompt:"What is that always-no model's recall for defaulters?",
+  opts:[["0%",true,"It never predicts default, so it catches none of the 1,327."],["22.12%",false,"That is how common defaulters are, not how many the model catches."],["77.88%",false,"That is its accuracy. Recall only looks at the 1,327 real defaulters."],["100%",false,"That would be a model that flags everyone."]],
+  hints:["Recall = defaulters caught ÷ all defaulters.","How many clients does this model ever flag?"]},
+ {id:"q5",concept:"c5",type:"mc",prompt:"Why does your notebook pass header=1 to pd.read_csv?",
+  opts:[["The file has two header lines, and the real column names are on the second.",true,"Line one holds X1, X2, … and line two holds LIMIT_BAL, SEX, …; rows count from 0."],["To skip the first client.",false,"No client is skipped. Both skipped lines are headers; all 30,000 clients load."],["To use the first line of the file as column names.",false,"That would be header=0. Counting starts at 0."],["To tell pandas the file has one header line.",false,"The number is a position, not a count."]],
+  hints:["Look at how the lab table's column names compare with X1, X2, ….","Python counts positions from 0."]},
+ {id:"q6",concept:"c6",type:"mc",prompt:"Your forest scores 81.57% test accuracy. Which statement is supported by the evidence?",
+  opts:[["It is 3.7 points above always predicting “no default”, and at threshold 0.5 it still misses 866 of 1,327 defaulters.",true,"Both halves come straight from the test confusion matrix."],["It correctly identifies about 82% of defaulters.",false,"That confuses accuracy with recall. It catches 461 of 1,327 defaulters, which is 34.74%."],["It is wrong about 18% of defaulters.",false,"The 18% error is spread over all 6,000 clients, and most of the misses are defaulters: 866 of them."],["It proves late payment causes default.",false,"A predictive score says nothing about cause."]],
+  hints:["Compare against 77.88%.","Use the inspector picture in step 2 with Random Forest selected."]},
+ {id:"q7",concept:"c3",type:"mc",prompt:"Transfer. On a line of 5,000 machines, 2% fail each month. A vendor's failure-prediction model is “97% accurate”. What is the right reaction?",
+  opts:[["It scores below a model that never predicts failure (98%), so ask for recall and precision before anything else.",true,"1 − 0.02 = 0.98. Rarer events raise the do-nothing bar."],["97% is higher than the credit model's 81.57%, so it is the better model.",false,"Accuracies from problems with different base rates cannot be compared directly."],["It misses 3% of failures.",false,"Accuracy does not say which cases are wrong. It could miss every failure."],["Accuracy is always useless.",false,"It is useful once you know the baseline and the costs."]],
+  hints:["What does the always-no model score when only 2% fail?","1 − p."]},
+ {id:"q8",concept:"c7",type:"mc",prompt:"You run print(df['default'].mean) and see <bound method Series.mean of …>. What went wrong?",
+  opts:[["The parentheses are missing, so Python printed the method itself instead of calling it.",true,"mean() with parentheses runs the calculation."],["The column contains text.",false,"Text would raise an error when the mean is calculated. Here nothing was calculated at all."],["pandas is not imported.",false,"Then df would not exist and you'd get a NameError."],["mean needs an axis argument.",false,"A single column needs no axis."]],
+  hints:["Compare df.shape (no parentheses) with df['default'].mean() (parentheses).","Methods do something only when called."]}
+];
+const CONCEPTS = {c1:"Rows, columns and shape",c2:"Mean of a 0/1 column is a rate",c3:"Do-nothing baseline accuracy (1 − p)",c4:"Recall of the always-no model",c5:"read_csv and header position",c6:"Judging accuracy against the baseline",c7:"Attribute versus method call"};
+const COLAB = `# Lesson 1 task. Run in Google Colab; upload "default of credit card clients.csv" when asked.
+import numpy as np
+import pandas as pd
+from google.colab import files
+
+uploaded = files.upload()
+file_name = list(uploaded.keys())[0]
+
+# 1) Load. The file has TWO header lines. Which position holds the real column names?
+df = pd.read_csv(file_name, header=____)
+df.columns = df.columns.str.strip()
+
+# 2) Remove the ID column, then name the target 'default'
+df = df.drop(columns=[____])
+df = df.rename(columns={'default payment next month': ____})
+
+# 3) Three facts about the table
+n_rows, n_cols = df.____
+rate = df['default'].____()        # share of clients who defaulted
+n_default = df['default'].____()   # how many defaulted
+
+# 4) The lazy inspector: predict "no default" (0) for every client
+lazy_pred = np.zeros(n_rows, dtype=int)
+lazy_acc = (lazy_pred == df['default']).____()   # share of correct predictions
+caught = ((lazy_pred == 1) & (df['default'] == 1)).sum()
+
+# 5) Your own question: among clients 2 or more months late (PAY_0 >= 2), what share defaulted?
+late = df[____]
+late_rate = late['default'].mean()
+
+print(df.shape, round(rate, 4), n_default, round(lazy_acc, 4), caught)
+print(len(late), round(late_rate, 4))
+
+# Checks: these pass only if steps 1 to 4 are right
+assert df.shape == (30000, 24)
+assert round(rate, 4) == 0.2212
+assert n_default == 6636
+assert round(lazy_acc, 4) == 0.7788
+assert caught == 0
+print("All checks passed")`;
+
+/* ---------- state ---------- */
+const KEY = "ccd-studio-v1";
+const state = {attempts:{}, responses:{}, opened:{}};
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e=document.createElement(tag); if(cls) e.className=cls; if(text!==undefined) e.textContent=text; return e; };
+const now = () => new Date().toISOString();
+function loadLocal(){ try{ const s=JSON.parse(localStorage.getItem(KEY)||"null"); if(s&&typeof s==="object"){ Object.assign(state.attempts,s.attempts||{}); Object.assign(state.responses,s.responses||{}); Object.assign(state.opened,s.opened||{}); } }catch(e){} }
+function saveLocal(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+let db=null, dbState="checking";
+async function saveRemote(path, data){ if(!db) return; try{ await db.doc(path).set(data); dbState="ok"; }catch(e){ dbState="failed"; } showSync(); }
+function showSync(){
+  const msg = dbState==="ok" ? "Saved to this studio, so Claude can read your attempts when you ask for feedback."
+    : dbState==="checking" ? "Saved on this device. Checking for studio storage…"
+    : "Saved on this device only. Use Export, or paste into the chat, so nothing is lost.";
+  if($("sync-note")) $("sync-note").textContent = msg; if($("save-note")) $("save-note").textContent = msg;
+}
+
+/* ---------- views ---------- */
+const VIEWS = ["project","evidence","path","lesson-1","progress"];
+function route(){
+  let v = (location.hash||"").replace("#","");
+  if(!VIEWS.includes(v)) v="project";
+  VIEWS.forEach(id=>{ $(id).hidden = id!==v; });
+  document.querySelectorAll(".tabs a").forEach(a=>{ if(a.dataset.tab===v) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); });
+  window.scrollTo(0,0); setTimeout(()=>window.scrollTo(0,0),60);
+  if(v==="lesson-1" && !state.opened["lesson-1"]){ state.opened["lesson-1"]=now(); saveLocal(); saveRemote("meta/lesson-1",{openedAt:state.opened["lesson-1"]}); }
+  if(v==="progress") renderProgress();
+}
+
+/* ---------- step 1 prediction ---------- */
+function initPrediction(){
+  const saved = state.responses.prediction;
+  document.querySelectorAll('input[name="pred"]').forEach(r=>{
+    if(saved && saved.value===r.value) r.checked=true;
+    r.addEventListener("change",()=>{
+      if(!state.responses.prediction){ state.responses.prediction={value:r.value,at:now()}; saveLocal(); saveRemote("responses/prediction",state.responses.prediction); }
+      $("pred-note").textContent="Saved as your first instinct. Keep it in mind through steps 2 and 3.";
+    });
+  });
+  if(saved) $("pred-note").textContent="Your first instinct is saved. Keep it in mind through steps 2 and 3.";
+}
+
+/* ---------- step 2 waffle ---------- */
+function alloc(c){ // largest remainder: 100 squares from 6000 clients
+  const keys=["tp","fn","fp","tn"], raw=keys.map(k=>c[k]/60), base=raw.map(Math.floor); let left=100-base.reduce((a,b)=>a+b,0);
+  raw.map((v,i)=>[v-base[i],i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{ if(left>0){ base[i]++; left--; } });
+  return keys.map((k,i)=>[k,base[i]]);
+}
+function pct(x){ return (100*x).toFixed(2)+"%"; }
+function drawInspector(){
+  const c = INSP[$("insp").value], w=$("waffle"); w.textContent="";
+  const sym={tp:"✓",fn:"✕",fp:"!",tn:""};
+  alloc(c).forEach(([k,n])=>{ for(let i=0;i<n;i++) w.appendChild(el("i","sq "+k,sym[k])); });
+  const st=$("insp-stats"); st.textContent="";
+  const add=(big,small)=>{ const d=el("div"); d.appendChild(el("b",null,big)); d.appendChild(el("span","small",small)); st.appendChild(d); };
+  add(pct((c.tp+c.tn)/TEST.n),"accuracy: "+(c.tp+c.tn).toLocaleString()+" of 6,000 correct");
+  add(pct(c.tp/TEST.pos),"recall: "+c.tp.toLocaleString()+" of 1,327 defaulters caught");
+  add(c.fn.toLocaleString(),"defaulters missed");
+  add(c.fp.toLocaleString(),"false alarms"+(c.tp+c.fp>0?" · precision "+pct(c.tp/(c.tp+c.fp)):" · precision undefined (it flags nobody)"));
+  $("insp-src").textContent=c.src;
+}
+function drawPrev(){ const p=+$("prev").value; $("prev-out").textContent = p+"% → always-no accuracy "+(100-p)+"%, recall 0%"; }
+
+/* ---------- step 4 code explorer ---------- */
+function initCode(){
+  const box=$("code-lines");
+  CODE.forEach((c,i)=>{ const b=el("button","codeline",c.src); b.type="button"; b.setAttribute("aria-pressed","false"); b.addEventListener("click",()=>showCode(i)); box.appendChild(b); });
+  showCode(0);
+}
+function showCode(i){
+  document.querySelectorAll(".codeline").forEach((b,j)=>b.setAttribute("aria-pressed", j===i?"true":"false"));
+  const c=CODE[i], out=$("code-explain"); out.textContent="";
+  out.appendChild(el("p",null,c.mean));
+  const dl=el("dl","kv");
+  [["In / out",c.io],["Piece by piece",c.parts],["If removed",c.without],["Common slip",c.slip]].forEach(([k,v])=>{ dl.appendChild(el("dt",null,k)); dl.appendChild(el("dd",null,v)); });
+  out.appendChild(dl);
+}
+
+/* ---------- step 5 filter lab ---------- */
+function drawTable(mask){
+  const t=$("flt-table"); t.textContent="";
+  const thead=el("thead"), hr=el("tr"); hr.appendChild(el("th",null,"row")); COLS.forEach(c=>hr.appendChild(el("th","r",c))); thead.appendChild(hr); t.appendChild(thead);
+  const tb=el("tbody");
+  ROWS.forEach((r,i)=>{ const tr=el("tr", mask&&mask[i]?"hit":null); tr.appendChild(el("td","mono",String(i)+(mask&&mask[i]?" ✓":""))); r.forEach(v=>tr.appendChild(el("td","r",v.toLocaleString("en-US")))); tb.appendChild(tr); });
+  t.appendChild(tb);
+}
+function initFilter(){
+  const s=$("flt"); FILTERS.forEach(f=>{ const o=el("option",null,f.say); o.value=f.id; s.appendChild(o); });
+  const show=()=>{ const f=FILTERS.find(x=>x.id===s.value); $("flt-code").textContent="kept = "+f.code+"\nprint(len(kept), kept['default'].mean())"; $("flt-fb").textContent=""; drawTable(null); };
+  s.addEventListener("change",show); show();
+  $("flt-go").addEventListener("click",()=>{
+    const f=FILTERS.find(x=>x.id===s.value), raw=$("flt-guess").value.trim(), fb=$("flt-fb"); fb.textContent="";
+    if(raw===""||isNaN(+raw)||+raw<0||+raw>12){ fb.appendChild(el("p","fb hint","Type a whole number from 0 to 12 first. Count the rows in the table that answer yes.")); return; }
+    const mask=ROWS.map(f.fn), n=mask.filter(Boolean).length, d=ROWS.filter((r,i)=>mask[i]&&col(r,"default")===1).length, g=+raw;
+    const rate = n? (d/n).toFixed(4).replace(/0+$/,"").replace(/\.$/,".0") : "nan";
+    const msg=(g===n?"Correct: ":"You predicted "+g+". It keeps ")+n+" row"+(n===1?"":"s")+" (marked ✓). The code prints: "+n+" "+rate+". "
+      +(n? d+" of those "+n+" defaulted, so the mean of their default column is "+rate+"." : "With no rows kept, the mean has nothing to average and pandas returns nan.")
+      +(g!==n?" Go down the column and answer the filter's question for each row, one at a time.":"");
+    fb.appendChild(el("p","fb "+(g===n?"good":"bad"),msg)); drawTable(mask);
+    const a=state.attempts["lab-"+f.id]||{tries:0}; a.tries++; a.lastGuess=g; a.correct=a.correct||g===n; if(a.tries===1) a.firstTry=g===n; a.at=now();
+    state.attempts["lab-"+f.id]=a; saveLocal(); saveRemote("attempts/lab-"+f.id,a);
+  });
+}
+
+/* ---------- step 6 quiz ---------- */
+function parseNum(s){ const v=parseFloat(String(s).replace(/[%,\s]/g,"")); return isNaN(v)?null:v; }
+function grade(q, answer){ // pure: returns {ok, msg}
+  if(q.type==="mc"){ const o=q.opts[answer]; return o?{ok:o[1],msg:o[2]}:{ok:false,msg:"Choose an option first."}; }
+  const v=parseNum(answer); if(v===null) return {ok:null,msg:"Type a number."};
+  return q.ok(v)?{ok:true,msg:q.right}:{ok:false,msg:q.wrong(v)};
+}
+function initQuiz(){
+  const root=$("quiz");
+  QUIZ.forEach((q,qi)=>{
+    const a = state.attempts[q.id] || (state.attempts[q.id]={tries:0,hints:0,revealed:false,correct:false});
+    const box=el("div","q"); box.appendChild(el("span","qn","Question "+(qi+1)+" of "+QUIZ.length));
+    const p=el("p",null,q.prompt); p.id=q.id+"-p"; box.appendChild(p);
+    let input;
+    if(q.type==="mc"){
+      input=el("div","opts"); input.setAttribute("role","radiogroup"); input.setAttribute("aria-labelledby",p.id);
+      q.opts.forEach((o,i)=>{ const l=el("label","opt"), r=el("input"); r.type="radio"; r.name=q.id; r.value=String(i); r.id=q.id+"-o"+i; if(a.answer===i) r.checked=true; l.appendChild(r); l.appendChild(el("span",null,o[0])); input.appendChild(l); });
+    } else {
+      input=el("input"); input.type="text"; input.id=q.id+"-in"; input.inputMode="decimal"; input.setAttribute("aria-labelledby",p.id); input.style.width="9em"; if(a.answer!==undefined) input.value=a.answer;
+    }
+    box.appendChild(input);
+    const row=el("div","row"), chk=el("button","btn","Check"), hint=el("button","btn ghost","Hint"), rev=el("button","btn ghost","Show answer");
+    [chk,hint,rev].forEach(b=>b.type="button"); rev.hidden = a.tries<2 || a.correct; row.appendChild(chk); row.appendChild(hint); row.appendChild(rev); box.appendChild(row);
+    const fb=el("div","stack"); fb.setAttribute("aria-live","polite"); box.appendChild(fb);
+    const persist=()=>{ a.at=now(); saveLocal(); saveRemote("attempts/"+q.id, Object.assign({concept:q.concept},a)); };
+    if(a.correct) fb.appendChild(el("p","fb good","Answered correctly earlier"+(a.firstTryNoHint?" on the first try with no hints.":".")));
+    chk.addEventListener("click",()=>{
+      let ans; if(q.type==="mc"){ const r=box.querySelector('input[name="'+q.id+'"]:checked'); ans=r?+r.value:-1; } else ans=input.value;
+      const g=grade(q,ans); fb.textContent="";
+      if(g.ok===null||(q.type==="mc"&&ans===-1)){ fb.appendChild(el("p","fb hint",g.msg)); return; }
+      a.tries++; a.answer=ans;
+      if(g.ok){ if(!a.correct){ a.correct=true; a.firstTryNoHint = a.tries===1 && a.hints===0 && !a.revealed; } fb.appendChild(el("p","fb good","Correct. "+g.msg)); rev.hidden=true; }
+      else { fb.appendChild(el("p","fb bad","Not yet. "+g.msg+" Try again.")); if(a.tries>=2&&!a.correct) rev.hidden=false; }
+      persist();
+    });
+    hint.addEventListener("click",()=>{ const i=Math.min(a.hints,q.hints.length-1); a.hints=Math.min(a.hints+1,q.hints.length); fb.appendChild(el("p","fb hint","Hint "+(i+1)+": "+q.hints[i])); persist(); });
+    rev.addEventListener("click",()=>{ a.revealed=true; const t=q.type==="mc"? q.opts.find(o=>o[1]) : null; fb.appendChild(el("p","fb hint","Answer: "+(t? t[0]+" "+t[2] : q.right)+" This question stays at “practiced” until you answer a fresh version unaided.")); rev.hidden=true; persist(); });
+    root.appendChild(box);
+  });
+}
+
+/* ---------- step 7 fields ---------- */
+function initFields(){
+  $("colab-code").textContent=COLAB;
+  $("copy-code").addEventListener("click",async()=>{ try{ await navigator.clipboard.writeText(COLAB); $("copy-note").textContent="Copied. Paste it into a Colab code cell."; }catch(e){ $("copy-note").textContent="Copy was blocked here. Press and hold on the code to select it."; } });
+  [["colab-out","colab"],["interview","interview"],["journal","journal"]].forEach(([id,k])=>{
+    const t=$(id); if(state.responses[k]) t.value=state.responses[k].text||"";
+    let timer=null;
+    t.addEventListener("input",()=>{ state.responses[k]={text:t.value,at:now()}; saveLocal(); clearTimeout(timer); timer=setTimeout(()=>saveRemote("responses/"+k,state.responses[k]),1200); });
+  });
+}
+
+/* ---------- progress ---------- */
+function conceptState(cid){
+  const qs=QUIZ.filter(q=>q.concept===cid).map(q=>state.attempts[q.id]).filter(a=>a&&(a.tries>0||a.hints>0||a.revealed));
+  if(!qs.length) return {s: state.opened["lesson-1"]?"Introduced":"Unseen", ev: state.opened["lesson-1"]?"Lesson opened; no attempt yet":"—"};
+  const ev=qs.map(a=> a.correct ? (a.firstTryNoHint?"correct, first try, no hints":"correct after "+a.tries+" tr"+(a.tries===1?"y":"ies")+(a.hints?", "+a.hints+" hint"+(a.hints>1?"s":""):"")+(a.revealed?", answer shown":"")) : (a.revealed?"answer shown":"attempted, not yet correct")).join("; ");
+  return {s:"Practiced", ev};
+}
+function progressText(){
+  const L=["## Lesson 1 progress record (credit default studio)","Exported: "+now(),""];
+  L.push("| Concept | State | Evidence |","|---|---|---|");
+  Object.keys(CONCEPTS).forEach(c=>{ const r=conceptState(c); L.push("| "+CONCEPTS[c]+" | "+r.s+" | "+r.ev+" |"); });
+  const p=state.responses.prediction; L.push("","First-instinct prediction: "+(p?{a:"“Strong”",b:"“Can't tell without the do-nothing score”",c:"“Weak”"}[p.value]:"not given"));
+  const labs=Object.keys(state.attempts).filter(k=>k.startsWith("lab-")).length; L.push("Filter lab: "+labs+" of 5 filters tried");
+  ["colab","interview","journal"].forEach(k=>{ const r=state.responses[k]; L.push((k==="colab"?"Colab task":k==="interview"?"Interview answer":"Journal")+": "+(r&&r.text?r.text.trim():"not written yet")); });
+  return L.join("\n");
+}
+function renderProgress(){
+  const t=$("prog-table"); t.textContent="";
+  const th=el("thead"), hr=el("tr"); ["Concept","State","Evidence"].forEach(h=>hr.appendChild(el("th",null,h))); th.appendChild(hr); t.appendChild(th);
+  const tb=el("tbody"); Object.keys(CONCEPTS).forEach(c=>{ const r=conceptState(c), tr=el("tr"); tr.appendChild(el("td",null,CONCEPTS[c])); tr.appendChild(el("td",null,r.s)); tr.appendChild(el("td",null,r.ev)); tb.appendChild(tr); }); t.appendChild(tb);
+  const done=QUIZ.filter(q=>state.attempts[q.id]&&state.attempts[q.id].correct).length;
+  $("cp-l1").textContent = state.opened["lesson-1"] ? "In progress: "+done+" of 8 questions correct" : "Not started";
+  $("cp-colab").textContent = state.responses.colab&&state.responses.colab.text ? "Submitted, waiting for Claude's check" : "Not started";
+  $("exp-text").value=progressText(); showSync();
+}
+
+/* ---------- boot ---------- */
+function start(){
+  loadLocal(); initPrediction(); $("insp").addEventListener("change",drawInspector); drawInspector();
+  $("prev").addEventListener("input",drawPrev); drawPrev(); initCode(); initFilter(); initQuiz(); initFields();
+  $("exp-copy").addEventListener("click",async()=>{ const txt=progressText(); try{ await navigator.clipboard.writeText(txt); $("exp-note").textContent="Copied."; }catch(e){ $("exp-text").focus(); $("exp-text").select(); $("exp-note").textContent="Copy was blocked. The text below is selected; copy it by hand."; } });
+  window.addEventListener("hashchange",route); route(); showSync();
+  window.addEventListener("claude:export",e=>{ try{ e.detail.setRows("#prog-table",Object.keys(CONCEPTS).map(c=>{ const r=conceptState(c); return {Concept:CONCEPTS[c],State:r.s,Evidence:r.ev}; })); }catch(_){} });
+  connect();
+}
+async function connect(){
+  const timer=setTimeout(()=>{ if(dbState==="checking"){ dbState="none"; showSync(); } },10000);
+  try{ db = (window.claude && window.claude.use) ? await window.claude.use("db") : null; }catch(e){ db=null; }
+  clearTimeout(timer);
+  if(!db){ dbState="none"; showSync(); return; }
+  dbState="ok"; showSync();
+  // pull anything saved from another device that this device has not seen
+  const ids=QUIZ.map(q=>"attempts/"+q.id).concat(["responses/colab","responses/interview","responses/journal","responses/prediction"]);
+  let changed=false;
+  for(const path of ids){
+    try{ const snap=await db.doc(path).get(); if(!snap||!snap.exists) continue; const d=Object.assign({},snap.data()), [kind,id]=path.split("/"), bag=state[kind], mine=bag[id];
+      if(!mine || !mine.at || (d.at && d.at>mine.at)){ bag[id]=d; changed=true; } }catch(e){}
+  }
+  if(changed){ saveLocal(); const q=$("quiz"); q.textContent=""; initQuiz();
+    [["colab-out","colab"],["interview","interview"],["journal","journal"]].forEach(([id,k])=>{ const t=$(id); if(document.activeElement!==t && state.responses[k] && !t.value) t.value=state.responses[k].text||""; });
+    if(!$("progress").hidden) renderProgress(); }
+}
+if(window.claude && window.claude.hot && window.claude.hot.snapshot){ try{ window.claude.hot.snapshot(()=>({state})); }catch(e){} }
+if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",start); else start();
+</script>
+</body>
+</html>

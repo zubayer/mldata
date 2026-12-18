@@ -590,7 +590,7 @@ function drawInspector(){
   add(c.fn.toLocaleString(),"defaulters missed");
   add(c.fp.toLocaleString(),"false alarms"+(c.tp+c.fp>0?" · precision "+pct(c.tp/(c.tp+c.fp)):" · precision undefined (it flags nobody)"));
   $("insp-src").textContent=c.src;
-  const lk=$("insp-link"); lk.textContent=""; if(c.m){ const a=el("a",null,"How this model works"); a.href="index.html#m-"+c.m; lk.appendChild(a); }
+  const lk=$("insp-link"); lk.textContent=""; if(c.m){ const a=el("a",null,"How this model works"); a.setAttribute("href", "index.html#m-"+c.m); lk.appendChild(a); }
   document.querySelectorAll("#insp-table tbody tr").forEach(tr=>tr.classList.toggle("hit",tr.dataset.key===c.key));
 }
 function drawInspTable(){

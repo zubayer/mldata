@@ -103,8 +103,8 @@ X = np.column_stack([weight, operators])
 X_tr, X_te, y_tr, y_te = train_test_split(X, cycle, random_state=0)
 m = LinearRegression().fit(X_tr, y_tr); p = m.predict(X_te)
 print("intercept", m.intercept_.round(2), "coefs", m.coef_.round(3))
-print("MAE", mean_absolute_error(y_te, p).round(2), "RMSE", np.sqrt(mean_squared_error(y_te, p)).round(2), "R2", r2_score(y_te, p).round(3))
-print("baseline MAE (predict the mean):", np.abs(y_te - y_tr.mean()).mean().round(2))
+print("MAE", round(mean_absolute_error(y_te, p), 2), "RMSE", round(float(np.sqrt(mean_squared_error(y_te, p))), 2), "R2", round(r2_score(y_te, p), 3))
+print("baseline MAE (predict the mean):", round(float(np.abs(y_te - y_tr.mean()).mean()), 2))
 ols = sm.OLS(y_tr, sm.add_constant(X_tr)).fit()
 print(ols.conf_int().round(3))                 # 95% interval for intercept and each coefficient`,
  notes:[["coef_ / intercept_","the learned slopes and constant"],["sm.add_constant(X)","statsmodels needs an explicit intercept column"],["conf_int()","95% confidence interval per coefficient"]],
@@ -195,7 +195,7 @@ from sklearn.preprocessing import StandardScaler
 
 X, y = make_classification(n_samples=1000, n_features=8, n_informative=4, random_state=0)
 for name, m in [("logistic", LogisticRegression(max_iter=1000)), ("gaussian NB", GaussianNB()),
-                ("LDA", LinearDiscriminantAnalysis()), ("QDA", QuadraticDiscriminantAnalysis())]:
+                ("LDA", LinearDiscriminantAnalysis()), ("QDA", QuadraticDiscriminantAnalysis(reg_param=0.1))]:
     s = cross_val_score(make_pipeline(StandardScaler(), m), X, y, cv=5, scoring="neg_log_loss").mean()
     print(f"{name:12s} CV log-loss {-s:.3f}")
 lr = make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000)).fit(X, y)

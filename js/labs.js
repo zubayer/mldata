@@ -207,6 +207,7 @@
     go();
   });
   /* ---------- 17. navigator ---------- */
+  D.navIds = ["logreg", "tree", "rf", "histgb", "knn", "svm-linear", "ridge", "lasso", "rf-reg", "gbr", "quantile", "ets", "sarima", "tree-fc", "exog-fc", "kmeans", "gmm", "dbscan", "hier", "iqr-z", "iforest", "lof", "tfidf", "text-clf", "embeddings", "llm-rag", "img-clf", "transfer", "cnn", "ae-anomaly", "segmentation"];
   D.labs.navigator = { title: "Model selection navigator", family: "Model selection", make(box) {
     const o = h("div", { class: "stack", "aria-live": "polite" });
     const task = select(box, "Task", [["clf", "predict a category"], ["reg", "predict a number"], ["fc", "forecast over time"], ["clu", "find groups, no labels"], ["ano", "find rare unusual cases"], ["txt", "classify or search text"], ["img", "classify or inspect images"]], go), lab = select(box, "Labels", [["yes", "plenty of labeled examples"], ["few", "only a few labels"], ["no", "no labels"]], go), n = select(box, "Rows", [["s", "under 1,000"], ["m", "1,000 to 100,000"], ["l", "over 100,000"]], go), imb = select(box, "Rare positive class", [["n", "no"], ["y", "yes (under about 10%)"]], go), interp = select(box, "Must explain each prediction", [["n", "no"], ["y", "yes"]], go), lat = select(box, "Prediction speed", [["b", "batch is fine"], ["f", "milliseconds, small device"]], go);
@@ -225,6 +226,6 @@
       if (interp() === "y") R.lim.push("If each prediction must be explained, weigh a small accuracy loss against a model people can read.");
       o.textContent = ""; o.appendChild(h("p", null, [h("b", { text: "Candidates to try, in order" })])); R.c.forEach(c => { const m = D.models.find(x => x.id === c[0]); o.appendChild(h("div", { class: "item" }, [h("a", { href: "#m-" + c[0], class: "t", text: m ? m.n : c[0] }), h("span", { class: "meta", text: c[1] })])); });
       o.appendChild(h("dl", { class: "kv" }, [["Baseline first", R.base], ["Preprocessing", R.prep], ["Split", R.split], ["Metrics", R.met]].flatMap(r => [h("dt", { text: r[0] }), h("dd", { text: r[1] })]))); o.appendChild(h("ul", { class: "tight" }, R.lim.map(l => h("li", { text: l })))); }
-    D.navIds = ["logreg", "tree", "rf", "histgb", "knn", "svm-linear", "ridge", "lasso", "rf-reg", "gbr", "quantile", "ets", "sarima", "tree-fc", "exog-fc", "kmeans", "gmm", "dbscan", "hier", "iqr-z", "iforest", "lof", "tfidf", "text-clf", "embeddings", "llm-rag", "img-clf", "transfer", "cnn", "ae-anomaly", "segmentation"];
+
     go(); } };
 })();

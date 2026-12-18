@@ -50,7 +50,8 @@
     const box = h("div", { class: "stack" }), fb = h("div", { class: "stack", "aria-live": "polite" });
     const pid = name + "-p" + idx; box.appendChild(h("p", { id: pid }, [h("b", { text: "Q" + (idx + 1) + ". " }), q.q]));
     let input;
-    if (q.o) { input = h("div", { class: "opts", role: "radiogroup", "aria-labelledby": pid }, q.o.map((o, i) => h("label", { class: "opt" }, [h("input", { type: "radio", name: name + "-" + idx, value: i, id: name + "-" + idx + "-" + i }), h("span", { text: o })]))); }
+    if (q.o) { const order = q.o.map((_, i) => i); for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+      input = h("div", { class: "opts", role: "radiogroup", "aria-labelledby": pid }, order.map(i => h("label", { class: "opt" }, [h("input", { type: "radio", name: name + "-" + idx, value: i, id: name + "-" + idx + "-" + i }), h("span", { text: q.o[i] })]))); }
     else input = h("input", { type: "text", inputmode: "decimal", id: name + "-in" + idx, "aria-labelledby": pid, style: "width:9em" });
     box.appendChild(input);
     const show = h("button", { class: "btn ghost sm", type: "button", text: "Show answer", hidden: !(st.tries >= 2 && !st.ok) });
@@ -248,6 +249,7 @@
     $("tabs").append(...TABS.map(t => h("a", { href: "#" + t, text: t === "home" ? "Home" : t === "projects" ? "Projects" : t[0].toUpperCase() + t.slice(1) })));
     window.addEventListener("hashchange", render); render();
   };
-  D._test = { mastery, state: () => S };
+  D._test = { mastery, state: () => S, load };
+  D.render = render;
   D.h = h; D.tableEl = tableEl;
 })();

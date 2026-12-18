@@ -24,6 +24,7 @@ Nothing is locked or queued. Prerequisites are advice; the Home page suggests a 
 ## Evidence rules
 
 - **Credit-default numbers** come from `analysis/verified_results.json`, a re-run of the original notebook's pipeline on 17 Dec 2026. They are recorded evidence; they were not re-run again for V2. The threshold lab uses the random forest's out-of-fold predictions on the training set from that file.
+- **Inspector menu** on `credit-default.html` (Lesson 1, step 2) lists 25 inspectors: the do-nothing baseline, the six notebook models (from the 17 Dec re-run) and 18 further classifiers trained on the real dataset by `analysis/inspectors.py` on 18 Dec 2026 with the notebook's split and preprocessing. The 18 are untuned, are not part of the original project, and are shown on the test set for demonstration only.
 - **Case-study numbers** come from `cases/build_cases.py`, which generates **seeded synthetic data** and writes `data/cases-results.js`. They show method, not real-world performance.
 - **Code samples** (141: one per lesson and model page) are run by `tests/run_code.py`; each page shows whether its sample ran and the output it printed. Python does not run inside the page: copy the code into Colab or Jupyter.
 - **Lab data** is small and seeded unless the lab is marked "real project data".
@@ -79,7 +80,7 @@ data/cases.js               case text      data/cases-results.js  (generated)
 data/credit.js              (generated from analysis/verified_results.json)
 data/glossary.js  data/coverage.js  data/code-status.js (generated)
 cases/build_cases.py    builds and scores the 9 synthetic cases
-analysis/               verification of the credit-default notebook
+analysis/               verification of the credit-default notebook; inspectors.py builds data/inspectors.js
 tests/                  validate.mjs, run_code.py, browser.html
 instructions/           the instruction pack, including the V2 directive
 ```

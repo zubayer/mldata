@@ -275,9 +275,9 @@ tr.hit td{background:color-mix(in srgb,var(--accent) 14%,transparent)}
     <h2>2 · Picture it</h2>
     <p><b>The table.</b> Think of a filing cabinet with 30,000 index cards. Each card is one bank client. Every card has the same 23 boxes filled in (credit limit, age, six months of bills and payments) and one last box stamped a month later: defaulted, yes or no. In pandas the cabinet is a <b>DataFrame</b>, a card is a <b>row</b>, a box is a <b>column</b>, and the stamped box is the <b>target</b>.</p>
     <p><b>The lazy inspector.</b> On a production line where 22 of every 100 units are defective, an inspector who stamps PASS on everything without looking is right 78 times out of 100. He also catches zero defects. Any real inspection has to beat him, and “percent correct” alone cannot tell you whether it does.</p>
-    <p>Here are your 6,000 test clients drawn as 100 squares (each square ≈ 60 clients). Switch inspectors and watch what changes.</p>
+    <p>Here are your 6,000 test clients drawn as 100 squares (each square ≈ 60 clients). Switch inspectors and watch what changes. The menu holds the do-nothing baseline, the six models from your notebook, and 18 other classifiers trained on the same data for comparison.</p>
     <div class="row"><label for="insp" class="small muted">Inspector</label>
-      <select id="insp"><option value="lazy">Always “no default”</option><option value="logit">Logistic regression</option><option value="rf">Random Forest (your final model)</option></select></div>
+      <select id="insp"></select></div>
     <div class="waffle" id="waffle" aria-hidden="true"></div>
     <div class="key">
       <span><i class="sq tp">✓</i>defaulter, caught</span><span><i class="sq fn">✕</i>defaulter, missed</span>
@@ -285,6 +285,12 @@ tr.hit td{background:color-mix(in srgb,var(--accent) 14%,transparent)}
     </div>
     <div class="stat" id="insp-stats" aria-live="polite"></div>
     <p class="small muted" id="insp-src"></p>
+    <p class="small" id="insp-link"></p>
+    <details id="insp-all"><summary><b>Compare all inspectors in one table</b></summary>
+      <p class="small muted">Test set, 6,000 clients, threshold 0.5, sorted by defaulters caught. Tap a row to show it above. Regression, clustering and forecasting methods are not listed: they do not answer a yes/no default question.</p>
+      <div class="scroll"><table id="insp-table"></table></div>
+      <p class="small"><b>Read this as a demonstration, not a contest.</b> The extra classifiers were not tuned, and ranking models on the test set is the mistake Lesson 12 warns about. A fair choice uses cross-validation on the training data.</p>
+    </details>
   </div>
 
   <div class="panel">
@@ -385,15 +391,18 @@ tr.hit td{background:color-mix(in srgb,var(--accent) 14%,transparent)}
 
 </main>
 
+<script src="data/inspectors.js"></script>
 <script>
 "use strict";
 /* ---------- verified data (from the 17 Dec 2026 re-run) ---------- */
 const TEST = {n:6000, pos:1327};
-const INSP = {
-  lazy:{tn:4673,fp:0,fn:1327,tp:0,src:"Computed from the test labels. Not in your notebook."},
-  logit:{tn:4529,fp:144,fn:1003,tp:324,src:"Your first logistic regression, re-run. Your notebook shows this only as a chart."},
-  rf:{tn:4433,fp:240,fn:866,tp:461,src:"Matches your notebook's cell 93: accuracy 0.8157, recall 0.3474."}
-};
+const INSP_LIST = (window.MLDATA_INSPECTORS && window.MLDATA_INSPECTORS.length) ? window.MLDATA_INSPECTORS : [
+  {key:"lazy",g:"Baseline",n:"Always “no default”",tn:4673,fp:0,fn:1327,tp:0,src:"Computed from the test labels. Not in your notebook."},
+  {key:"nb0",g:"In your notebook",m:"logreg",n:"Logistic regression (your first model)",tn:4529,fp:144,fn:1003,tp:324,src:"Your first logistic regression, re-run. Your notebook shows this only as a chart."},
+  {key:"nb5",g:"In your notebook",m:"rf",n:"Random Forest (your final model)",tn:4433,fp:240,fn:866,tp:461,src:"Matches your notebook's cell 93: accuracy 0.8157, recall 0.3474."}];
+const INSP = {}; INSP_LIST.forEach(c=>{ INSP[c.key]=c; });
+(function(){ const sel=document.getElementById("insp"); let grp=null, last="";
+  INSP_LIST.forEach(c=>{ if(c.g!==last){ grp=document.createElement("optgroup"); grp.label=c.g; sel.appendChild(grp); last=c.g; } const o=document.createElement("option"); o.value=c.key; o.textContent=c.n; grp.appendChild(o); }); })();
 const ROWS = [
  [20000,2,2,1,24,2,3913,0,1],[120000,2,2,2,26,-1,2682,0,1],[90000,2,2,2,34,0,29239,1518,0],[50000,2,2,1,37,0,46990,2000,0],
  [50000,1,2,1,57,-1,8617,2000,0],[50000,1,1,2,37,0,64400,2500,0],[500000,1,1,2,29,0,367965,55000,0],[100000,2,2,2,23,0,11876,380,0],
@@ -581,6 +590,20 @@ function drawInspector(){
   add(c.fn.toLocaleString(),"defaulters missed");
   add(c.fp.toLocaleString(),"false alarms"+(c.tp+c.fp>0?" · precision "+pct(c.tp/(c.tp+c.fp)):" · precision undefined (it flags nobody)"));
   $("insp-src").textContent=c.src;
+  const lk=$("insp-link"); lk.textContent=""; if(c.m){ const a=el("a",null,"How this model works"); a.href="index.html#m-"+c.m; lk.appendChild(a); }
+  document.querySelectorAll("#insp-table tbody tr").forEach(tr=>tr.classList.toggle("hit",tr.dataset.key===c.key));
+}
+function drawInspTable(){
+  const t=$("insp-table"); t.textContent=""; const th=el("thead"), hr=el("tr");
+  ["Inspector","Accuracy","Caught","Missed","False alarms","Precision"].forEach((h,i)=>hr.appendChild(el("th",i?"r":null,h))); th.appendChild(hr); t.appendChild(th);
+  const tb=el("tbody");
+  INSP_LIST.slice().sort((a,b)=>b.tp-a.tp).forEach(c=>{ const tr=el("tr"); tr.dataset.key=c.key; tr.style.cursor="pointer";
+    const b=el("button",null,c.n); b.type="button"; b.style.cssText="background:none;border:0;padding:0;text-align:left;color:var(--accent);text-decoration:underline;cursor:pointer;font:inherit";
+    b.addEventListener("click",()=>{ $("insp").value=c.key; drawInspector(); $("insp").scrollIntoView({block:"center"}); });
+    const td=el("td"); td.appendChild(b); tr.appendChild(td);
+    [pct((c.tp+c.tn)/TEST.n), c.tp.toLocaleString(), c.fn.toLocaleString(), c.fp.toLocaleString(), c.tp+c.fp?pct(c.tp/(c.tp+c.fp)):"—"].forEach(v=>tr.appendChild(el("td","r",v)));
+    tb.appendChild(tr); });
+  t.appendChild(tb);
 }
 function drawPrev(){ const p=+$("prev").value; $("prev-out").textContent = p+"% → always-no accuracy "+(100-p)+"%, recall 0%"; }
 
@@ -705,7 +728,7 @@ function renderProgress(){
 
 /* ---------- boot ---------- */
 function start(){
-  loadLocal(); initPrediction(); $("insp").addEventListener("change",drawInspector); drawInspector();
+  loadLocal(); initPrediction(); $("insp").addEventListener("change",drawInspector); drawInspTable(); drawInspector();
   $("prev").addEventListener("input",drawPrev); drawPrev(); initCode(); initFilter(); initQuiz(); initFields();
   $("exp-copy").addEventListener("click",async()=>{ const txt=progressText(); try{ await navigator.clipboard.writeText(txt); $("exp-note").textContent="Copied."; }catch(e){ $("exp-text").focus(); $("exp-text").select(); $("exp-note").textContent="Copy was blocked. The text below is selected; copy it by hand."; } });
   window.addEventListener("hashchange",route); route(); showSync();

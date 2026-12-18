@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>MLDATA browser tests</title><link rel="stylesheet" href="../css/app.css"></head>
+<body><!-- Open this file in a browser, or run: google-chrome --headless=new --dump-dom tests/browser.html | grep RESULT -->
+<header class="top"><div class="in"><nav class="tabs" id="tabs"></nav></div></header><main id="main"></main><pre id="report">running</pre>
+<script src="../js/core.js"></script>
+<script src="../js/app.js"></script>
+<script src="../js/labs.js"></script>
+<script src="../data/credit.js"></script>
+<script src="../data/lessons-project.js"></script>
+<script src="../data/lessons-academy-1.js"></script>
+<script src="../data/lessons-academy-2.js"></script>
+<script src="../data/lessons-academy-3.js"></script>
+<script src="../data/models-1.js"></script>
+<script src="../data/models-2.js"></script>
+<script src="../data/models-3.js"></script>
+<script src="../data/cases.js"></script>
+<script src="../data/cases-results.js"></script>
+<script src="../data/glossary.js"></script>
+<script src="../data/coverage.js"></script>
+<script src="../data/code-status.js"></script>
+<script>
+(function(){
+  const D=MLDATA, out=[], fail=[], ok=(c,m)=>{ if(!c) fail.push(m); };
+  try{ localStorage.removeItem("mldata-v2"); }catch(e){ fail.push("localStorage unavailable: "+e.message); }
+  D.start(); const main=document.getElementById("main");
+  const go=r=>{ history.replaceState(null,"","#"+r); D.render(); return main.textContent; };
+  // 1. every route renders with content and no error text
+  const routes=["home","academy","projects","models","labs","practice","glossary","progress","navigator","coverage"].concat(D.lessons.map(l=>"l-"+l.id),D.models.map(m=>"m-"+m.id),D.cases.map(c=>"c-"+c.id),Object.keys(D.labs).map(k=>"lab-"+k));
+  let rendered=0; routes.forEach(r=>{ try{ const t=go(r); ok(t.length>200,"route "+r+" rendered too little"); const re=r.startsWith("l-")?/Page not found|failed to start|results missing/:/Page not found|failed to start|results missing|undefined|NaN/; ok(!re.test(t),"route "+r+" shows an error marker: "+(t.match(re)||[""])[0]); /* lesson prose legitimately uses the words NaN and undefined */ rendered++; }catch(e){ fail.push("route "+r+" threw "+e.message); } });
+  ok(go("l-nope").includes("Page not found"),"unknown route should show the not-found page");
+  // 2. every lab reacts to its first control
+  let labsOk=0; Object.keys(D.labs).forEach(k=>{ try{ go("lab-"+k); const o=main.querySelector(".out")||main.querySelector(".lab-ui"), before=o.textContent; const c=main.querySelector(".lab-ui select, .lab-ui input[type=range]");
+    if(c.tagName==="SELECT"){ c.selectedIndex=c.options.length-1; c.dispatchEvent(new Event("change")); } else { c.value=String((+c.max+ +c.min)/2===+c.value?c.max:(+c.max+ +c.min)/2); c.dispatchEvent(new Event("input")); }
+    ok(o.textContent!==before,"lab "+k+" output did not change"); const reset=[...main.querySelectorAll("button")].find(b=>b.textContent==="Reset lab"); if(k!=="navigator"){ ok(!!reset,"lab "+k+" has no reset"); reset&&reset.click(); } labsOk++; }catch(e){ fail.push("lab "+k+" threw "+e.message); } });
+  // 3. quiz: wrong then hint then right, state transitions
+  go("l-m01"); ok(D._test.mastery("m01")==="Introduced","opening a lesson should give Introduced");
+  const inp=main.querySelector("input[type=text]"), btns=()=>[...inp.parentElement.querySelectorAll("button")];
+  inp.value="99"; btns()[0].click(); ok(main.textContent.includes("Not yet"),"wrong numeric answer not rejected"); ok(D._test.mastery("m01")==="Practiced","attempt should give Practiced");
+  btns()[1].click(); ok(main.textContent.includes("Hint:"),"hint not shown");
+  inp.value="5"; btns()[0].click(); ok(/Correct\./.test(main.textContent),"right numeric answer not accepted");
+  const right=D.lessons.find(l=>l.id==="m01").quiz[1]; const radio=main.querySelector('input[type=radio][value="'+right.a+'"]'); radio.checked=true; [...radio.closest(".stack").querySelectorAll("button")][0].click();
+  ok(D._test.mastery("m01")==="Practiced (all correct with help)","all correct with a hint should not count as unaided: "+D._test.mastery("m01"));
+  go("l-m04"); D.lessons.find(l=>l.id==="m04").quiz.forEach((q,i)=>{ const box=[...main.querySelectorAll(".sec")].find(x=>x.firstChild.textContent==="Check yourself").children[i+1]; if(q.o){ const r=box.querySelector('input[value="'+q.a+'"]'); r.checked=true; } else box.querySelector("input[type=text]").value=String(q.n); box.querySelector("button").click(); });
+  ok(D._test.mastery("m04")==="Demonstrated","all correct first try should give Demonstrated: "+D._test.mastery("m04"));
+  ok(D.gradeQ({n:77.88,tol:0.1},"77.9%").ok===true && D.gradeQ({n:5,tol:0},"abc").ok===null && D.gradeQ({o:["a","b","c"],a:1},0).ok===false,"gradeQ rules");
+  // 4. persistence: reload from storage, export, reset, import
+  const saved=localStorage.getItem("mldata-v2"); ok(saved&&JSON.parse(saved).lessons.m04,"progress not written to storage");
+  D._test.state().lessons={}; D._test.load(); ok(D._test.mastery("m04")==="Demonstrated","progress not restored after reload");
+  go("progress"); const B=t=>[...main.querySelectorAll("button")].find(b=>b.textContent.startsWith(t)); B("Export").click(); const dump=document.getElementById("io").value; ok(dump.includes('"m04"'),"export lacks lesson record");
+  B("Reset").click(); B("Tap again").click(); ok(D._test.mastery("m04")==="Unseen","reset did not clear progress");
+  document.getElementById("io").value="not json"; B("Import").click(); ok(main.textContent.includes("Import failed"),"bad import not reported");
+  document.getElementById("io").value=dump; B("Import").click(); ok(D._test.mastery("m04")==="Demonstrated","import did not restore progress");
+  // 5. search and filters
+  go("home"); const q=document.getElementById("q"); q.value="ridge"; q.dispatchEvent(new Event("input")); ok(document.getElementById("q-out").textContent.includes("Ridge regression"),"search did not find ridge");
+  go("models"); const f=document.getElementById("f-fam"); f.value="Time series"; f.dispatchEvent(new Event("input")); ok(main.querySelectorAll(".item").length===7,"model family filter count: "+main.querySelectorAll(".item").length);
+  try{ localStorage.removeItem("mldata-v2"); }catch(e){}
+  document.getElementById("report").textContent="RESULT routes="+rendered+"/"+routes.length+" labs="+labsOk+"/"+Object.keys(D.labs).length+" failures="+fail.length+"\n"+fail.map(x=>"FAILED "+x).join("\n")+(fail.length?"":"\nRESULT all browser checks passed");
+})();
+</script></body></html>

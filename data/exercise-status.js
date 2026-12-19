@@ -134,6 +134,20 @@ MLDATA.exStatus = {
 "ie-oee:1": true,
 "dp-save:0": true,
 "dp-drift:0": true,
-"pf-report:1": true
+"pf-report:1": true,
+"viz-dist:2": true,
+"viz-rel:2": true,
+"ed-missing:1": true,
+"pr-ab:1": true,
+"un-scale:0": true,
+"un-dbscan:0": true,
+"un-thresh:0": true,
+"ts-lag:0": true,
+"ts-snaive:0": true,
+"tr-gini:1": true,
+"ev-cost:0": true,
+"sql-left:0": true,
+"sql-left:1": true,
+"ie-pdm:1": true
 };
-MLDATA.exMeta = {"when": "2026-12-18", "python": "3.13.18", "sqlite": "3.53.1", "python_exercises": 113, "sql_exercises": 10, "samples_and_predictions": 120, "failed": 0};
+MLDATA.exMeta = {"when": "2026-12-19", "python": "3.13.18", "sqlite": "3.53.1", "python_exercises": 125, "sql_exercises": 12, "samples_and_predictions": 133, "failed": 0};

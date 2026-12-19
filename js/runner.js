@@ -41,7 +41,8 @@
     try { res = query(SQL, fx.a, q); } catch (e) { return { err: e.message }; }
     if (!sol) return { res };
     const tests = [];
-    const cmp = (name, setup) => { try { tests.push({ d: name, ok: norm(query(SQL, setup, q), ordered) === norm(query(SQL, setup, sol), ordered), msg: "" }); } catch (e) { tests.push({ d: name, ok: false, msg: e.message }); } };
+    const why = (a, b) => { if (a.cols.length !== b.cols.length) return "your result has " + a.cols.length + " column" + (a.cols.length === 1 ? "" : "s") + ", the expected result has " + b.cols.length; if (a.rows.length !== b.rows.length) return "your result has " + a.rows.length + " row" + (a.rows.length === 1 ? "" : "s") + ", the expected result has " + b.rows.length + (a.rows.length > b.rows.length ? ": check WHERE, JOIN keys or GROUP BY" : ": check WHERE or the join type"); if (ordered && norm(a, false) === norm(b, false)) return "the right rows in the wrong order: check ORDER BY and its direction"; return "same shape, but some values differ: check the calculation, the column you aggregate and rounding"; };
+    const cmp = (name, setup) => { try { const mine = query(SQL, setup, q), ref = query(SQL, setup, sol), ok = norm(mine, ordered) === norm(ref, ordered); tests.push({ d: name, ok, msg: ok ? "" : why(mine, ref) }); } catch (e) { tests.push({ d: name, ok: false, msg: e.message }); } };
     cmp("Returns the expected rows on the table you can see" + (ordered ? ", in the right order" : ""), fx.a); cmp("Still correct on a second, hidden set of rows", fx.b);
     return { res, tests };
   };
@@ -86,20 +87,21 @@
     const showTests = ts => { if (!ts || !ts.length) return true; const ul = h("ul", { class: "tests" }); ts.forEach(t => ul.appendChild(h("li", { class: t.ok ? "ok" : "no" }, [(t.ok ? "✓ " : "✗ ") + t.d + (t.msg ? " (" + t.msg + ")" : "")]))); con.appendChild(ul); return ts.every(t => t.ok); };
     async function go(check) {
       con.textContent = ""; const code = ed.get();
+      if (check && o.requireEdit && code.trim() === String(o.code).trim()) { say("warn", "This is still the starter code. Write your answer in the editor first, then press Check my answer. Use Run any time to try things out."); return; }
       if (o.lang === "sql") { status.textContent = "Running…"; let r; try { r = await D.sqlRun(o.fx, code, check ? o.sol : null, o.ordered); } catch (e) { status.textContent = ""; say("err", e.message + " The check cannot run; your work is not marked."); return; }
-        status.textContent = ""; if (r.err) { say("err", "SQL error: " + r.err); if (check) o.onCheck && o.onCheck(false, true); return; } con.appendChild(resultTable(r.res)); if (check) { const pass = showTests(r.tests); o.onCheck && o.onCheck(pass, true); } return; }
+        status.textContent = ""; if (r.err) { say("err", "SQL error: " + r.err); if (check) o.onCheck && o.onCheck(false, true, { kind: "sqlerr", msg: r.err }); return; } con.appendChild(resultTable(r.res)); if (check) { const pass = showTests(r.tests); o.onCheck && o.onCheck(pass, true, { kind: "logic", failed: r.tests.filter(t => !t.ok).length, total: r.tests.length }); } return; }
       run.disabled = chk.disabled = true; cancel.hidden = false;
       const now = D.pyNeeds(code + "\n" + (check ? (o.tests || []).map(t => t[1]).join("\n") : ""));      // packages needed by what is in the editor right now, and by the checks
       if (now.missing.length) { con.textContent = ""; con.appendChild(h("p", { class: "warn", text: "Your code imports " + now.missing.join(", ") + ", which the in-browser Python does not include. Remove that import, or copy the code into Colab or Jupyter." })); status.textContent = ""; run.disabled = chk.disabled = false; cancel.hidden = true; return; }
       const r = await D.py.run({ code, tests: check ? o.tests : [], packages: [...new Set(pk.concat(now.pk))] }, t => { status.textContent = t; });
       run.disabled = chk.disabled = false; cancel.hidden = true; status.textContent = "";
       if (r.cancelled) return say("warn", "Cancelled. Nothing was checked.");
-      if (r.timeout) { say("err", "Stopped after 30 seconds. Look for a loop that never ends, then run again."); if (check) o.onCheck && o.onCheck(false, true); return; }
+      if (r.timeout) { say("err", "Stopped after 30 seconds. Look for a loop that never ends, then run again."); if (check) o.onCheck && o.onCheck(false, true, { kind: "timeout" }); return; }
       if (r.fail) { say("err", "Python could not start here: " + r.fail); say("warn", "Your work is not marked. You can still copy the code into Google Colab or Jupyter and use the expected results listed above to check it yourself."); return; }
       if (r.out) con.appendChild(h("pre", { class: "out-pre", text: r.out }));
-      if (r.err) { say("err", r.err.type + (r.err.line ? " on line " + r.err.line : "") + ": " + r.err.msg); if (check) o.onCheck && o.onCheck(false, true); return; }
+      if (r.err) { say("err", r.err.type + (r.err.line ? " on line " + r.err.line : "") + ": " + r.err.msg); if (check) o.onCheck && o.onCheck(false, true, { kind: /SyntaxError|IndentationError|TabError/.test(r.err.type) ? "syntax" : "runtime", type: r.err.type, line: r.err.line, msg: r.err.msg }); return; }
       if (!r.out && !check) say("small muted", "Ran with no error and printed nothing. Use print(...) to see a value.");
-      if (check) { const pass = showTests(r.tests); o.onCheck && o.onCheck(pass, true); }
+      if (check) { const pass = showTests(r.tests); o.onCheck && o.onCheck(pass, true, { kind: "logic", failed: (r.tests || []).filter(t => !t.ok).length, total: (r.tests || []).length, errs: (r.tests || []).filter(t => t.msg).map(t => t.msg) }); }
     }
     const run = h("button", { class: "btn ghost sm", type: "button", text: "Run", onclick: () => go(false) }), chk = h("button", { class: "btn sm", type: "button", text: "Check my answer", hidden: !(o.tests && o.tests.length) && !o.sol, onclick: () => go(true) });
     const cancel = h("button", { class: "btn ghost sm", type: "button", text: "Cancel", hidden: true, onclick: () => D.py.cancel() });

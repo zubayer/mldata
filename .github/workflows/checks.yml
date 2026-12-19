@@ -1,0 +1,21 @@
+name: content-and-exercise-checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - name: Python packages used by the exercises
+        run: pip install numpy pandas scikit-learn scipy
+      - name: Every code, bug and SQL exercise in CPython / SQLite (reference passes, starter fails)
+        run: python tests/run_exercises.py
+      - name: Content, links, concept lessons, V4 guides, chains, glossary and labs
+        run: node tests/validate.mjs

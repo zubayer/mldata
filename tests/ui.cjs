@@ -29,8 +29,13 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   // --- code exercise: starter fails, solution passes
   const ex = await p.evaluate(() => { const c = MLDATA.concepts.find(c => c.id === 'py-vars'); const base = 1 + 1 + (c.trace ? 1 : 0) + (c.code ? 1 : 0); return { step: base + 1, sol: c.ex[1].sol }; });
   await go('k-py-vars', ex.step);
+  T(!/Your code is checked for:/.test(await text()) && /checks are listed after your first attempt/.test(await text()), 'V4: the checks (and their expected values) are hidden before the first attempt');
   T(await click('Check my answer'), 'code step shows a Check button');
-  T(await waitFor('not passed|Not yet|did not pass|✗|Error|NameError|TypeError', 150000), 'starter code is run for real and does not pass: ' + (await text()).match(/(\d+ of \d+[^.]*|TypeError[^.]*|not passed[^.]*)/)?.[0]);
+  T(await waitFor('still the starter code', 5000), 'V4: checking the untouched starter code is refused and not counted as an attempt');
+  await p.evaluate(() => { const ta = document.querySelector('.ed-ta'); ta.value = ta.value + '\nzzz_unused = 1'; ta.dispatchEvent(new Event('input', { bubbles: true })); });
+  await click('Check my answer');
+  T(await waitFor('Not yet\\.', 150000), 'an edited but wrong answer is run for real and does not pass: ' + (await text()).match(/Not yet\. [^.]*\./)?.[0]);
+  T(/Your code is checked for:/.test(await text()), 'V4: the list of checks appears after the first real attempt');
   await p.evaluate(sol => { const ta = document.querySelector('.ed-ta'); ta.value = sol; ta.dispatchEvent(new Event('input', { bubbles: true })); }, ex.sol);
   await click('Check my answer');
   T(await passed(60000), 'reference solution typed into the editor passes every check');
@@ -52,7 +57,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await go('k-sql-select', null);
   const ex3 = await p.evaluate(() => { const c = MLDATA.concepts.find(c => c.id === 'sql-select'); return { step: 1 + 1 + (c.trace ? 1 : 0) + (c.code ? 1 : 0), sol: c.ex[0].sol }; });
   await go('k-sql-select', ex3.step);
-  await click('Check my answer'); T(await waitFor('not|Not|differ|✗', 20000), 'SQL starter query runs and does not match');
+  await p.evaluate(() => { const ta = document.querySelector('.ed-ta'); ta.value = ta.value.replace(/;\s*$/, '') + ' LIMIT 1;'; ta.dispatchEvent(new Event('input', { bubbles: true })); });
+  await click('Check my answer'); T(await waitFor('Not yet', 20000), 'SQL wrong query runs and does not match, with a diagnostic: ' + (await text()).match(/(your result has[^:)]*|SQL error[^.]*)/)?.[0]);
   await p.evaluate(sol => { const ta = document.querySelector('.ed-ta'); ta.value = sol; ta.dispatchEvent(new Event('input', { bubbles: true })); }, ex3.sol);
   await click('Check my answer'); T(await passed(20000), 'SQL reference query passes on the visible and the hidden database');
   // --- ordering and matching kinds

@@ -56,7 +56,7 @@ print("units:", 480)  # text in quotes, then a value`,
     ex: [out("Predict what this prints.", `print(10 - 2 * 3)
 print((10 - 2) * 3)`, "4\n24", "2 * 3 is done first in line one; brackets force 10 − 2 first in line two.", "Multiplication before subtraction."),
       code("A line made 480 parts in 8 hours and 451 were good. Print the good parts per hour.", `# write one print(...) line below
-`, `print(451 / 8)`, [["prints 56.375", "'56.375' in _out"]], ["Divide good parts by hours.", "print(451 / 8)"])],
+`, `print(451 / 8)`, [["prints 56.375", "'56.375' in _out"], ["computes it from 451 and 8 with division, not by typing the result", "'/' in _src and '56.375' not in _src and '451' in _src"]], ["Divide good parts by hours.", "print(451 / 8)"])],
     xfer: "Print the number of seconds in a 7.5-hour shift using one expression." });
 
   C({ id: "py-vars", m: "m01", t: "Variables and assignment", goal: "store values in variables, update them and avoid the = versus == mix-up.", min: 7,

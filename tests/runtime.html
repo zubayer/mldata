@@ -1,0 +1,41 @@
+<!doctype html><meta charset="utf-8"><title>MLDATA runtime test</title>
+<!-- Runs real Python (Pyodide) and real SQL (sql.js) through the app's own runner. Serve the repo over http and open
+     tests/runtime.html?py=<url of a Pyodide "full" folder, ending in />. Without ?py it uses the production CDN address. -->
+<pre id="log">running…</pre><iframe id="f" src="../index.html#home" style="width:900px;height:600px"></iframe>
+<script>
+const log = [], L = (ok, m) => { log.push((ok ? "PASS " : "FAIL ") + m); document.getElementById("log").textContent = log.join("\n"); };
+const f = document.getElementById("f");
+f.onload = async () => {
+  const w = f.contentWindow, D = w.MLDATA, py = new URLSearchParams(location.search).get("py");
+  if (py) w.MLDATA_PYODIDE = py;
+  try {
+    const all = []; D.concepts.forEach(c => (c.ex || []).forEach((e, i) => all.push([c.id + ":" + i, e])));
+    const pick = k => all.filter(x => x[1].k === k);
+    // SQL: every SQL exercise, reference passes, starter does not
+    let n = 0, bad = 0;
+    for (const [id, e] of pick("sql")) { n++; const a = await D.sqlRun(D.sqlFx[e.db], e.sol, e.sol, e.ord), b = await D.sqlRun(D.sqlFx[e.db], e.s || "SELECT 1", e.sol, e.ord);
+      if (a.err || !a.tests.every(t => t.ok) || (!b.err && b.tests.every(t => t.ok))) { bad++; L(false, "sql " + id + " " + (a.err || "")); } }
+    L(!bad, "SQL exercises in sql.js: " + (n - bad) + " of " + n);
+    const e1 = await D.sqlRun(D.sqlFx.plant, "SELEC nonsense", "SELECT 1"); L(!!e1.err, "SQL syntax error is reported: " + e1.err);
+    // Python: a sample across packages
+    const want = (new URLSearchParams(location.search).get("ids") || "").split(",").filter(Boolean);
+    const sample = pick("code").concat(pick("bug")).filter(x => want.length ? want.includes(x[0]) : true);
+    let pn = 0, pbad = 0;
+    for (const [id, e] of sample) { pn++;
+      const r = await D.py.run({ code: e.sol, tests: e.t, packages: D.pyNeeds(e.sol).pk, limit: 120 }, () => {});
+      const ok = r.tests && !r.err && r.tests.every(t => t.ok); if (!ok) { pbad++; L(false, "python " + id + " " + JSON.stringify(r).slice(0, 300)); }
+      const s = await D.py.run({ code: e.s, tests: e.t, packages: D.pyNeeds(e.s).pk, limit: 8 }, () => {});
+      if (s.tests && !s.err && s.tests.every(t => t.ok)) { pbad++; L(false, "python starter passes " + id); } }
+    L(!pbad, "Python exercises in Pyodide: " + (pn - pbad) + " of " + pn + " (reference passes, starter does not)");
+    const t0 = Date.now(), inf = await D.py.run({ code: "while True:\n    pass", tests: [], packages: [], limit: 3 }, () => {});
+    L(!!inf.timeout, "infinite loop is stopped by the time limit (" + (Date.now() - t0) + " ms)");
+    const after = await D.py.run({ code: "print(6 * 7)", tests: [["prints 42", "'42' in _out"]], packages: [] }, () => {});
+    L(after.tests && after.tests[0].ok, "runtime recovers after a timeout");
+    const er = await D.py.run({ code: "x = 1\ny = x + '2'", tests: [], packages: [] }, () => {});
+    L(er.err && er.err.type === "TypeError" && er.err.line === 2, "error type and line are reported: " + JSON.stringify(er.err));
+    const sq = await D.py.run({ code: "import sqlite3\nprint(sqlite3.connect(':memory:').execute('select 41+1').fetchone()[0])", tests: [], packages: [] }, () => {});
+    L(true, "import sqlite3 in Pyodide: " + (sq.err ? "NOT available (" + sq.err.type + ")" : "works, printed " + sq.out.trim()));
+  } catch (x) { L(false, "exception " + x + " " + (x.stack || "")); }
+  log.push("DONE " + log.filter(l => l.startsWith("FAIL")).length + " failures"); document.getElementById("log").textContent = log.join("\n"); document.title = "DONE";
+};
+</script>

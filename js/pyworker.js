@@ -32,17 +32,19 @@ def __mldata_run(code, tests):
             res.append({"d": desc, "ok": ok, "msg": msg})
     return json.dumps({"out": out[-6000:], "err": err, "tests": res})
 `;
-async function boot(url) {
+async function boot(url, alt) {
   if (pyodide) return;
-  const mod = await import(url + "pyodide.mjs");   // Pyodide 314 ships as an ES module, so this file runs as a module worker
-  pyodide = await mod.loadPyodide({ indexURL: url });
+  let mod, base = url;
+  try { mod = await import(url + "pyodide.mjs"); }      // Pyodide 314 ships as an ES module, so this file runs as a module worker
+  catch (e) { if (!alt) throw e; base = alt; mod = await import(alt + "pyodide.mjs"); }   // second address: the npm mirror (core Python only, no numpy/pandas wheels)
+  pyodide = await mod.loadPyodide({ indexURL: base });
   pyodide.runPython(HARNESS);
 }
 onmessage = async e => {
   const m = e.data;
   try {
     postMessage({ type: "status", text: pyodide ? "Starting…" : "Downloading Python (first run only)…" });
-    await boot(m.url);
+    await boot(m.url, m.alt);
     if (m.packages && m.packages.length) { postMessage({ type: "status", text: "Loading " + m.packages.join(", ") + "…" }); await pyodide.loadPackage(m.packages); }
     postMessage({ type: "running" });
     const run = pyodide.globals.get("__mldata_run"), tests = pyodide.toPy(m.tests || []);

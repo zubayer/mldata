@@ -7,7 +7,7 @@
   /* packages the runtime can load, by import name */
   const PKG = { numpy: "numpy", pandas: "pandas", scipy: "scipy", sklearn: "scikit-learn", statsmodels: "statsmodels", matplotlib: "matplotlib", xgboost: "xgboost", lightgbm: "lightgbm" };
   const STD = "io sys math json re random statistics collections itertools functools pathlib datetime time sqlite3 csv pickle warnings string operator typing dataclasses tempfile os copy textwrap unittest decimal fractions heapq bisect enum abc numbers pprint".split(" ");
-  D.pyNeeds = code => { const mods = new Set(); (code.match(/^\s*(?:import|from)\s+([A-Za-z_][\w]*)/gm) || []).forEach(l => mods.add(l.trim().split(/\s+/)[1].split(".")[0])); const pk = [], missing = []; mods.forEach(m => { if (PKG[m]) pk.push(PKG[m]); else if (!STD.includes(m)) missing.push(m); }); return { pk, missing }; };
+  D.pyNeeds = code => { const mods = new Set(); (code.match(/^\s*(?:import|from)\s+([A-Za-z_][\w]*)/gm) || []).forEach(l => mods.add(l.trim().split(/\s+/)[1].split(".")[0])); (code.match(/__import__\(['"]([A-Za-z_]\w*)/g) || []).forEach(l => mods.add(l.replace(/__import__\(['"]/, ""))); const pk = [], missing = []; mods.forEach(m => { if (PKG[m]) pk.push(PKG[m]); else if (!STD.includes(m)) missing.push(m); }); return { pk, missing }; };
 
   /* ---------- Python ---------- */
   let worker = null, busy = null;
@@ -25,7 +25,7 @@
           else if (m.type === "result") done(m.data);
           else if (m.type === "fail") { kill(); done({ fail: m.error }); } };
         worker.onerror = ev => { kill(); done({ fail: (ev && ev.message) || "The Python runtime could not be downloaded." }); };
-        worker.postMessage({ url: PY_URL(), code: job.code, tests: job.tests || [], packages: job.packages || [] });
+        worker.postMessage({ url: PY_URL(), alt: window.MLDATA_PYODIDE ? null : "https://cdn.jsdelivr.net/npm/pyodide@" + D.PYODIDE_VERSION + "/", code: job.code, tests: job.tests || [], packages: job.packages || [] });
       });
     },
     cancel() { if (busy) busy.cancel(); }
@@ -77,7 +77,9 @@
   D.workspace = function (o) { // o: {lang, code, tests, pk, fx, sol, ordered, draftKey, onCheck(pass, attempted), label}
     const S = D._test.state(), drafts = S.drafts || (S.drafts = {});
     const start = o.draftKey && drafts[o.draftKey] != null ? drafts[o.draftKey] : o.code;
-    let saveT = null; const ed = D.editor(start, o.lang, o.label, v => { if (!o.draftKey) return; clearTimeout(saveT); saveT = setTimeout(() => { if (v === o.code) delete drafts[o.draftKey]; else drafts[o.draftKey] = v.slice(0, 6000); D.saveState(); }, 500); });
+    let saveT = null; const keep = v => { if (v === o.code) delete drafts[o.draftKey]; else drafts[o.draftKey] = v.slice(0, 20000); };
+    const ed = D.editor(start, o.lang, o.label, v => { if (!o.draftKey) return; keep(v); clearTimeout(saveT); saveT = setTimeout(D.saveState, 600); });
+    window.addEventListener("pagehide", () => { if (saveT) { clearTimeout(saveT); saveT = null; D.saveState(); } });
     const con = h("div", { class: "console", "aria-live": "polite" }), status = h("span", { class: "small muted", role: "status" });
     const needs = o.lang === "py" ? D.pyNeeds(o.code + "\n" + (o.sol || "")) : { pk: [], missing: [] }, pk = o.pk || needs.pk, blocked = needs.missing;
     const say = (cls, text) => con.appendChild(h("div", { class: cls, text }));
@@ -87,7 +89,9 @@
       if (o.lang === "sql") { status.textContent = "Running…"; let r; try { r = await D.sqlRun(o.fx, code, check ? o.sol : null, o.ordered); } catch (e) { status.textContent = ""; say("err", e.message + " The check cannot run; your work is not marked."); return; }
         status.textContent = ""; if (r.err) { say("err", "SQL error: " + r.err); if (check) o.onCheck && o.onCheck(false, true); return; } con.appendChild(resultTable(r.res)); if (check) { const pass = showTests(r.tests); o.onCheck && o.onCheck(pass, true); } return; }
       run.disabled = chk.disabled = true; cancel.hidden = false;
-      const r = await D.py.run({ code, tests: check ? o.tests : [], packages: pk }, t => { status.textContent = t; });
+      const now = D.pyNeeds(code + "\n" + (check ? (o.tests || []).map(t => t[1]).join("\n") : ""));      // packages needed by what is in the editor right now, and by the checks
+      if (now.missing.length) { con.textContent = ""; con.appendChild(h("p", { class: "warn", text: "Your code imports " + now.missing.join(", ") + ", which the in-browser Python does not include. Remove that import, or copy the code into Colab or Jupyter." })); status.textContent = ""; run.disabled = chk.disabled = false; cancel.hidden = true; return; }
+      const r = await D.py.run({ code, tests: check ? o.tests : [], packages: [...new Set(pk.concat(now.pk))] }, t => { status.textContent = t; });
       run.disabled = chk.disabled = false; cancel.hidden = true; status.textContent = "";
       if (r.cancelled) return say("warn", "Cancelled. Nothing was checked.");
       if (r.timeout) { say("err", "Stopped after 30 seconds. Look for a loop that never ends, then run again."); if (check) o.onCheck && o.onCheck(false, true); return; }

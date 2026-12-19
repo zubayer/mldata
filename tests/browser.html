@@ -5,6 +5,7 @@
 <script src="../js/core.js"></script>
 <script src="../js/app.js"></script>
 <script src="../js/labs.js"></script>
+<script src="../js/runner.js"></script>
 <script src="../data/credit.js"></script>
 <script src="../data/lessons-project.js"></script>
 <script src="../data/lessons-academy-1.js"></script>
@@ -17,15 +18,24 @@
 <script src="../data/cases-results.js"></script>
 <script src="../data/glossary.js"></script>
 <script src="../data/coverage.js"></script>
+<script src="../data/tracks.js"></script>
+<script src="../data/concepts-1.js"></script>
+<script src="../data/concepts-2.js"></script>
+<script src="../data/concepts-3.js"></script>
+<script src="../data/concepts-4.js"></script>
+<script src="../data/concepts-5.js"></script>
+<script src="../data/notebooks.js"></script>
+<script src="../data/exercise-status.js"></script>
 <script src="../data/code-status.js"></script>
+<script src="../js/learn.js"></script>
 <script>
 (function(){
   const D=MLDATA, out=[], fail=[], ok=(c,m)=>{ if(!c) fail.push(m); };
-  try{ localStorage.removeItem("mldata-v2"); }catch(e){ fail.push("localStorage unavailable: "+e.message); }
+  try{ localStorage.removeItem("mldata-v3"); }catch(e){ fail.push("localStorage unavailable: "+e.message); }
   D.start(); const main=document.getElementById("main");
   const go=r=>{ history.replaceState(null,"","#"+r); D.render(); return main.textContent; };
   // 1. every route renders with content and no error text
-  const routes=["home","academy","projects","models","labs","practice","glossary","progress","navigator","coverage"].concat(D.lessons.map(l=>"l-"+l.id),D.models.map(m=>"m-"+m.id),D.cases.map(c=>"c-"+c.id),Object.keys(D.labs).map(k=>"lab-"+k));
+  const routes=["home","academy","projects","models","labs","practice","glossary","progress","navigator","coverage","matrix"].concat(D.tracks.map(t=>"t-"+t.id),D.concepts.map(c=>"k-"+c.id),D.lessons.map(l=>"l-"+l.id),D.models.map(m=>"m-"+m.id),D.cases.map(c=>"c-"+c.id),Object.keys(D.labs).map(k=>"lab-"+k));
   let rendered=0; routes.forEach(r=>{ try{ const t=go(r); ok(t.length>200,"route "+r+" rendered too little"); const re=r.startsWith("l-")?/Page not found|failed to start|results missing/:/Page not found|failed to start|results missing|undefined|NaN/; ok(!re.test(t),"route "+r+" shows an error marker: "+(t.match(re)||[""])[0]); /* lesson prose legitimately uses the words NaN and undefined */ rendered++; }catch(e){ fail.push("route "+r+" threw "+e.message); } });
   ok(go("l-nope").includes("Page not found"),"unknown route should show the not-found page");
   // 2. every lab reacts to its first control
@@ -44,7 +54,7 @@
   ok(D._test.mastery("m04")==="Demonstrated","all correct first try should give Demonstrated: "+D._test.mastery("m04"));
   ok(D.gradeQ({n:77.88,tol:0.1},"77.9%").ok===true && D.gradeQ({n:5,tol:0},"abc").ok===null && D.gradeQ({o:["a","b","c"],a:1},0).ok===false,"gradeQ rules");
   // 4. persistence: reload from storage, export, reset, import
-  const saved=localStorage.getItem("mldata-v2"); ok(saved&&JSON.parse(saved).lessons.m04,"progress not written to storage");
+  const saved=localStorage.getItem("mldata-v3"); ok(saved&&JSON.parse(saved).lessons.m04,"progress not written to storage");
   D._test.state().lessons={}; D._test.load(); ok(D._test.mastery("m04")==="Demonstrated","progress not restored after reload");
   go("progress"); const B=t=>[...main.querySelectorAll("button")].find(b=>b.textContent.startsWith(t)); B("Export").click(); const dump=document.getElementById("io").value; ok(dump.includes('"m04"'),"export lacks lesson record");
   B("Reset").click(); B("Tap again").click(); ok(D._test.mastery("m04")==="Unseen","reset did not clear progress");
@@ -53,7 +63,7 @@
   // 5. search and filters
   go("home"); const q=document.getElementById("q"); q.value="ridge"; q.dispatchEvent(new Event("input")); ok(document.getElementById("q-out").textContent.includes("Ridge regression"),"search did not find ridge");
   go("models"); const f=document.getElementById("f-fam"); f.value="Time series"; f.dispatchEvent(new Event("input")); ok(main.querySelectorAll(".item").length===7,"model family filter count: "+main.querySelectorAll(".item").length);
-  try{ localStorage.removeItem("mldata-v2"); }catch(e){}
+  try{ localStorage.removeItem("mldata-v3"); }catch(e){}
   document.getElementById("report").textContent="RESULT routes="+rendered+"/"+routes.length+" labs="+labsOk+"/"+Object.keys(D.labs).length+" failures="+fail.length+"\n"+fail.map(x=>"FAILED "+x).join("\n")+(fail.length?"":"\nRESULT all browser checks passed");
 })();
 </script></body></html>

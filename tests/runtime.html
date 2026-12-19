@@ -22,9 +22,9 @@ f.onload = async () => {
     const sample = pick("code").concat(pick("bug")).filter(x => want.length ? want.includes(x[0]) : true);
     let pn = 0, pbad = 0;
     for (const [id, e] of sample) { pn++;
-      const r = await D.py.run({ code: e.sol, tests: e.t, packages: D.pyNeeds(e.sol).pk, limit: 120 }, () => {});
+      const r = await D.py.run({ code: e.sol, tests: e.t, packages: D.pyNeeds(e.sol + '\n' + e.t.map(t => t[1]).join('\n')).pk, limit: 120 }, () => {});
       const ok = r.tests && !r.err && r.tests.every(t => t.ok); if (!ok) { pbad++; L(false, "python " + id + " " + JSON.stringify(r).slice(0, 300)); }
-      const s = await D.py.run({ code: e.s, tests: e.t, packages: D.pyNeeds(e.s).pk, limit: 8 }, () => {});
+      const s = await D.py.run({ code: e.s, tests: e.t, packages: D.pyNeeds(e.s + '\n' + e.t.map(t => t[1]).join('\n')).pk, limit: 8 }, () => {});
       if (s.tests && !s.err && s.tests.every(t => t.ok)) { pbad++; L(false, "python starter passes " + id); } }
     L(!pbad, "Python exercises in Pyodide: " + (pn - pbad) + " of " + pn + " (reference passes, starter does not)");
     const t0 = Date.now(), inf = await D.py.run({ code: "while True:\n    pass", tests: [], packages: [], limit: 3 }, () => {});

@@ -241,4 +241,5 @@
       o.appendChild(h("dl", { class: "kv" }, [["Baseline first", R.base], ["Preprocessing", R.prep], ["Split", R.split], ["Metrics", R.met]].flatMap(r => [h("dt", { text: r[0] }), h("dd", { text: r[1] })]))); o.appendChild(h("ul", { class: "tight" }, R.lim.map(l => h("li", { text: l })))); }
 
     go(); } };
+  D.labKit = { lab, slider, select, canvas, ticks, frame, out, css, rng, gauss, f, dot, mean, sd, quant, W, H };
 })();

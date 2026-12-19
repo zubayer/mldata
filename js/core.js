@@ -19,7 +19,7 @@
       code: (p, s, sol, t, h) => ({ k: "code", p, s, sol, t, h }),
       bug: (p, s, sol, t, h) => ({ k: "bug", p, s, sol, t, h }),
       sql: (p, db, s, sol, h, ord) => ({ k: "sql", p, db, s, sol, h, ord: !!ord }),
-      mc: (q, o, a, w, h) => ({ k: "mc", q, o, a, w, h }),
+      mc: (q, o, a, w, h, fig) => (fig ? { k: "mc", q, o, a, w, h, fig } : { k: "mc", q, o, a, w, h }),
       num: (q, n, tol, w, h, g) => ({ k: "num", q, n, tol, w, h, g }),
       out: (q, code, ans, w, h) => ({ k: "out", q, code, ans, w, h }),
       ord: (q, items, w, h) => ({ k: "order", q, items, w, h }),

@@ -28,6 +28,20 @@
   const KIND = { code: "Write code", bug: "Fix the bug", sql: "Write a query", mc: "Choose", num: "Calculate", out: "Predict the output", order: "Put in order", match: "Match" };
   const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const normOut = s => String(s).trim().replace(/\r/g, "").split("\n").map(l => l.trim().replace(/\s+/g, " ")).join("\n").replace(/^['"]|['"]$/g, "");
+  /* diagnostic feedback from what actually happened: syntax, runtime, logic (failed checks) or SQL error */
+  const RT = { NameError: "a name is used before it is assigned, or it is misspelled. Check spelling and that the variable is created above the line that uses it.", TypeError: "two values of incompatible types meet (for example text + number, or calling something that is not a function). Print the values and their type() just before that line.", ValueError: "a function got a value of the right type but an impossible content (for example int('abc')). Check the input you pass.", IndexError: "a position past the end of a list was asked for. Remember indexes start at 0 and the last one is len(x) - 1.", KeyError: "a dictionary key or DataFrame column that does not exist was requested. Check the exact spelling and capital letters.", ZeroDivisionError: "something is divided by zero. Guard the division or check the data that leads there.", AttributeError: "a method or attribute was used on an object that does not have it. Check the type of the object.", ModuleNotFoundError: "an import is not available here. Use only the libraries the task mentions.", AssertionError: "an assert in your own code failed." };
+  const SQLE = [[/no such column/i, "a column name does not exist. Open 'Tables in this practice database' and copy the exact name; use table.column after a JOIN."], [/no such table/i, "a table name does not exist. Check the spelling against the tables list."], [/ambiguous column/i, "a column exists in both joined tables. Prefix it with the table name or alias, for example o.id."], [/syntax error/i, "SQL could not read the query. Check commas between columns, the clause order SELECT, FROM, JOIN, WHERE, GROUP BY, HAVING, ORDER BY, and quotes around text."], [/misuse of aggregate|aggregate functions are not allowed/i, "an aggregate (SUM, COUNT, AVG) is used where single rows are expected. Filter groups with HAVING, not WHERE."]];
+  D.diagnose = function (info, ex, st, nh) {
+    const more = st.tries >= 2 && nh ? " Open the next hint if you are stuck." : nh ? " A hint is available." : "";
+    if (!info) return "Compare your answer with the question once more." + more;
+    if (info.kind === "syntax") return "Syntax: Python could not read the code" + (info.line ? " (line " + info.line + ")" : "") + ". Check brackets, quotes, colons at the end of if/for/def lines and indentation." + more;
+    if (info.kind === "runtime") return "Runtime error" + (info.line ? " on line " + info.line : "") + ": " + (RT[info.type] || info.type + " was raised. Read the message above; it names the problem.") + more;
+    if (info.kind === "timeout") return "The code ran for 30 seconds without finishing: a loop probably never ends. Check that the loop condition changes." + more;
+    if (info.kind === "sqlerr") { const m = SQLE.find(x => x[0].test(info.msg)); return "SQL error: " + (m ? m[1] : info.msg) + more; }
+    if (info.kind === "logic" && info.errs && info.errs.length) { const ty = (info.errs[0].match(/^(\w+Error|\w+Exception)/) || [])[1]; return "Your code ran, but it raised " + (ty || "an error") + " when the checks used it (" + info.errs.length + " of " + info.total + "): " + (RT[ty] || info.errs[0]) + more; }
+    if (info.kind === "logic") return "It runs, but " + info.failed + " of " + info.total + " check" + (info.total > 1 ? "s" : "") + " did not pass. The ✗ lines above say which behaviour is wrong" + (ex.k === "sql" ? " and how your result differs." : "; print intermediate values to see where your result departs from it.") + more;
+    return "Try again." + more;
+  };
   D.gradeEx = function (ex, ans) { // pure grading for the non-code kinds
     if (ex.k === "out") return [].concat(ex.ans).some(a => normOut(a) === normOut(ans));
     if (ex.k === "order") return JSON.stringify(ans) === JSON.stringify(ex.items);
@@ -35,11 +49,12 @@
     return false;
   };
   function exBlock(ex, store, idx, onChange, name) {
+    if ((ex.k === "mc" || ex.k === "num") && ex.fig) { const inner = Object.assign({}, ex); delete inner.fig; return h("div", { class: "stack" }, [h("p", { class: "small muted", text: "Read the chart, then answer." }), D.fig(ex.fig), exBlock(inner, store, idx, onChange, name)]); }
     if (ex.k === "mc" || ex.k === "num") return D.quizBlock(ex, idx, store, ok => { const st = store[idx]; if (st.shown && !st.okBeforeShown) st.aided = st.aided || (st.ok && st.shown); onChange(ok); }, name);
     const st = store[idx] || (store[idx] = { tries: 0, hints: 0, ok: false });
     const fb = h("div", { class: "stack", "aria-live": "polite" }), box = h("div", { class: "stack" });
-    const mark = pass => { st.tries++; if (pass && !st.ok) { st.ok = true; st.first = st.tries === 1 && !st.hints && !st.shown; if (st.shown) st.aided = true; } fb.textContent = ""; fb.appendChild(h("p", { class: "fb " + (pass ? "good" : "bad"), text: pass ? "Correct. " + (ex.w || "") : "Not yet. " + (hints.length ? "Use a hint, then try again." : "Try again.") })); reveal.hidden = st.ok; onChange(pass); };
-    const hints = [].concat(ex.h || []);
+    const mark = (pass, info) => { st.tries++; if (pass && !st.ok) { st.ok = true; st.first = st.tries === 1 && !st.hints && !st.shown; if (st.shown) st.aided = true; } fb.textContent = ""; fb.appendChild(h("p", { class: "fb " + (pass ? "good" : "bad"), text: pass ? "Correct. " + (ex.w || "") : "Not yet. " + D.diagnose(info, ex, st, hints.length) })); reveal.hidden = st.ok; if (checks) { checks.textContent = ""; checks.appendChild(checkList()); } onChange(pass); };
+    const hints = [].concat(ex.h || []); let checks = null, checkList = null;
     const hintBtn = hints.length ? h("button", { class: "btn ghost sm", type: "button", text: "Hint", onclick: () => { const i = Math.min(st.hints, hints.length - 1); st.hints++; fb.appendChild(h("p", { class: "fb hint", text: "Hint " + (i + 1) + " of " + hints.length + ": " + hints[i] })); onChange(null); } }) : null;
     let armed = false; const reveal = h("button", { class: "btn ghost sm", type: "button", text: "Show solution", hidden: st.ok });
     let showSolution = () => {};
@@ -63,8 +78,9 @@
       const isSql = ex.k === "sql", fx = isSql ? D.sqlFx[ex.db] : null;
       if (isSql) box.appendChild(D.details("Tables in this practice database", h("div", { class: "stack" }, [h("p", { class: "small", text: fx.about }), D.codeView(fx.a, "sql")])));
       const want = isSql ? ["Returns the expected rows on the table you can see", "Still correct on a second, hidden set of rows"] : ex.t.map(t => t[0]);
-      box.appendChild(h("div", { class: "small" }, [h("b", { text: "Your code is checked for:" }), h("ul", { class: "tight" }, want.map(w => h("li", { text: w })))]));
-      const ws = D.workspace({ lang: isSql ? "sql" : "py", code: ex.s, tests: ex.t, fx, sol: ex.sol, ordered: ex.ord, draftKey: "x:" + name + ":" + idx, label: KIND[ex.k] + " editor", onCheck: pass => mark(pass) });
+      checkList = () => st.tries || st.ok ? h("div", { class: "small" }, [h("b", { text: "Your code is checked for:" }), h("ul", { class: "tight" }, want.map(w => h("li", { text: w })))]) : h("p", { class: "small" }, [h("b", { text: "How it is checked: " }), isSql ? "your query runs on the table you can see and on a second set of rows you cannot see, and its result is compared with a reference query (any correct query passes, not only one wording)." : "your code runs and " + want.length + " check" + (want.length > 1 ? "s" : "") + " test what it produces" + (want.length > 1 ? ", including different inputs where it applies" : "") + ". The checks are listed after your first attempt, so the expected values are not given away. Any correct approach passes."]);
+      checks = h("div"); checks.appendChild(checkList()); box.appendChild(checks);
+      const ws = D.workspace({ lang: isSql ? "sql" : "py", code: ex.s, tests: ex.t, fx, sol: ex.sol, ordered: ex.ord, requireEdit: true, draftKey: "x:" + name + ":" + idx, label: KIND[ex.k] + " editor", onCheck: (pass, att, info) => mark(pass, info) });
       box.appendChild(ws.el); box.appendChild(h("div", { class: "row" }, [hintBtn, reveal]));
       if (st.ok) fb.appendChild(h("p", { class: "fb good", text: "You passed this check earlier" + (st.aided ? " after seeing the solution." : ".") }));
       showSolution = () => fb.appendChild(h("div", { class: "fb hint" }, ["One correct solution (yours may differ and still pass):", D.codeView(ex.sol, isSql ? "sql" : "py"), ex.w || ""]));
@@ -74,13 +90,19 @@
   }
   D.exBlock = exBlock;
 
+  /* focus mode: hides the side navigation while you work through a lesson (remembered in this browser) */
+  const focusOn = () => { try { return localStorage.getItem("mldata-focus") === "1"; } catch (e) { return false; } };
+  const applyFocus = () => document.body.classList.toggle("focus-mode", focusOn() && /^#k-/.test(location.hash));
+  window.addEventListener("hashchange", applyFocus);
+  function focusBtn() { const b = h("button", { type: "button", class: "btn ghost sm", "aria-pressed": focusOn() ? "true" : "false", text: focusOn() ? "Exit focus mode" : "Focus mode" });
+    b.addEventListener("click", () => { try { localStorage.setItem("mldata-focus", focusOn() ? "0" : "1"); } catch (e) {} applyFocus(); b.textContent = focusOn() ? "Exit focus mode" : "Focus mode"; b.setAttribute("aria-pressed", focusOn() ? "true" : "false"); }); setTimeout(applyFocus, 0); return b; }
   /* ---------- concept player ---------- */
   function player(id) {
     const c = cById(id); if (!c) return { view: null };
     const p = CP(id), L = lesson(c.m), T = trackOf(c.m); if (!p.opened) p.opened = D.today(); S().lastConcept = id; D.saveState();
     const steps = [];
     if (c.pre) steps.push(["Try first", () => { const fb = h("div", { "aria-live": "polite" }); return h("div", { class: "stack" }, [h("p", { class: "small muted", text: "A question before the teaching. A guess is fine: it is not scored." }), h("p", null, [h("b", { text: c.pre[0] })]), h("div", { class: "opts" }, c.pre[1].map((o, i) => h("button", { class: "opt", type: "button", text: o, onclick: () => { fb.textContent = ""; fb.appendChild(h("p", { class: "fb " + (i === c.pre[2] ? "good" : "hint"), text: (i === c.pre[2] ? "Yes. " : "Not quite: it is “" + c.pre[1][c.pre[2]] + "”. ") + c.pre[3] })); } }))), fb]); }]);
-    steps.push(["Idea", () => h("div", { class: "stack" }, [D.rich(c.idea), c.ie ? h("p", { class: "fb" }, [h("b", { text: "On the factory floor: " }), c.ie]) : null])]);
+    steps.push(["Idea", () => h("div", { class: "stack" }, [D.rich(c.idea), c.fig ? D.fig(c.fig) : null, c.ie ? h("p", { class: "fb" }, [h("b", { text: "On the factory floor: " }), c.ie]) : null, D.ucBlock ? D.ucBlock(c) : null])]);
     if (c.trace || c.lab) steps.push(["Worked example", () => h("div", { class: "stack" }, [c.trace ? h("pre", { class: "out-pre trace", text: c.trace }) : null, c.lab ? D.labBox(c.lab) : null])]);
     if (c.code) steps.push(["Code", () => h("div", { class: "stack" }, [h("p", { class: "small muted", text: "Read it, predict what it prints, then run it. Change a number and run again." }), D.workspace({ lang: c.lang || "py", code: c.code, fx: c.lang === "sql" ? D.sqlFx[c.db] : null, draftKey: "d:" + id, label: "Example code, editable" }).el, c.lines ? h("dl", { class: "kv lines" }, c.lines.flatMap(n => [h("dt", null, [h("code", { text: n[0] })]), h("dd", { text: n[1] })])) : null])]);
     c.ex.forEach((ex, i) => steps.push(["Practice " + (i + 1), () => exBlock(ex, p.ex, i, () => { settle(id); head(); dots(); }, "k-" + id)]));
@@ -88,17 +110,18 @@
       h("p", null, [h("b", { text: "Your evidence: " }), st + ". " + c.ex.map((ex, i) => KIND[ex.k] + (p.ex[i] && p.ex[i].ok ? " ✓" : " –")).join(", ") + "."]),
       st.startsWith("Demonstrated") || st === "Retained" ? h("p", { class: "small", text: "A short review with a different question comes due on " + (p.due || "a later day") + " (Practice tab)." }) : h("p", { class: "small", text: "“Demonstrated” needs every practice step passed without opening the solution. Code steps count only when the checks actually run." }),
       c.avoid ? h("p", { class: "fb" }, [h("b", { text: "When not to use it: " }), c.avoid]) : null,
+      D.ucFor && D.ucFor(c) ? h("div", { class: "stack" }, [h("b", { text: "After this lesson, on a real problem:" }), D.chain(D.ucFor(c))]) : null,
       h("p", null, [h("b", { text: "Transfer task (do it on your own): " }), c.xfer]),
       h("p", { class: "small" }, ["Go deeper: ", D.link("l-" + c.m, L.t)].concat((c.ms || []).flatMap(m => [" · ", D.link("m-" + m, (D.models.find(x => x.id === m) || {}).n || m)]))),
       nx && nx.id !== id ? h("p", null, [D.link("k-" + nx.id, "Next: " + nx.t + " →", "btn")]) : null]); }]);
     let at = Math.min(p.step || 0, steps.length - 1);
-    const body = h("div", { class: "panel step" }), nav = h("div", { class: "dots", role: "tablist", "aria-label": "Steps" }), status = h("span", { class: "small" }), foot = h("div", { class: "row between" });
+    const body = h("div", { class: "panel step" }), nav = h("div", { class: "dots", role: "tablist", "aria-label": "Steps" }), status = h("span", { class: "small" }), foot = h("div", { class: "row between player-foot" }), stepLbl = h("p", { class: "steps-label", "aria-live": "polite" });
     const head = () => { status.textContent = "Your state: " + cState(id); };
     const dots = () => { nav.textContent = ""; steps.forEach((s, i) => { const exI = i - (steps.length - 1 - c.ex.length), done = exI >= 0 && exI < c.ex.length && p.ex[exI] && p.ex[exI].ok; nav.appendChild(h("button", { type: "button", role: "tab", class: "dot" + (i === at ? " on" : "") + (done ? " done" : ""), "aria-selected": i === at ? "true" : "false", "aria-label": "Step " + (i + 1) + ": " + s[0], text: String(i + 1), onclick: () => show(i) })); }); };
-    const show = i => { at = i; p.step = i; D.saveState(); body.textContent = ""; body.appendChild(h("h2", { text: (i + 1) + ". " + steps[i][0] })); body.appendChild(steps[i][1]()); dots(); head();
+    const show = i => { at = i; p.step = i; D.saveState(); stepLbl.textContent = "Step " + (i + 1) + " of " + steps.length + ": " + steps[i][0] + (i < steps.length - 1 ? " · next: " + steps[i + 1][0] : ""); body.textContent = ""; body.appendChild(h("h2", { text: (i + 1) + ". " + steps[i][0] })); body.appendChild(steps[i][1]()); dots(); head();
       foot.textContent = ""; foot.appendChild(i > 0 ? h("button", { class: "btn ghost", type: "button", text: "← Back", onclick: () => show(i - 1) }) : h("span")); if (i < steps.length - 1) foot.appendChild(h("button", { class: "btn", type: "button", text: "Next: " + steps[i + 1][0] + " →", onclick: () => { show(i + 1); body.scrollIntoView({ block: "start" }); } })); };
     show(at);
-    return { tab: "academy", view: [h("div", { class: "stack" }, [h("p", { class: "small muted" }, [T ? D.link("t-" + T.id, T.t) : "Academy", " › ", D.link("l-" + c.m, L.t)]), h("h1", { text: c.t }), h("p", null, [h("b", { text: "You will be able to: " }), c.goal]), h("p", { class: "small muted", text: "About " + (c.min || 8) + " minutes · " + c.ex.map(e => KIND[e.k].toLowerCase()).join(", ") }), status]), nav, body, foot] };
+    return { tab: "academy", view: [h("div", { class: "stack" }, [h("p", { class: "small muted" }, [T ? D.link("t-" + T.id, T.t) : "Academy", " › ", D.link("l-" + c.m, L.t)]), h("h1", { text: c.t }), h("p", null, [h("b", { text: "You will be able to: " }), c.goal]), h("div", { class: "row between" }, [h("p", { class: "small muted", text: "About " + (c.min || 8) + " minutes · " + c.ex.map(e => KIND[e.k].toLowerCase()).join(", ") }), focusBtn()]), status]), nav, stepLbl, body, foot] };
   }
   D.routes["k-"] = player;
 
@@ -144,5 +167,5 @@
     if (r.startsWith("l-")) { const cs = kids(r.slice(2)); if (!cs.length) return view; const k = count(cs.map(c => c.id)); return [view[0], h("div", { class: "panel hero" }, [h("h3", { text: "Learn this module step by step" }), meter(k.done, k.n)].concat(cs.map(conceptRow)))].concat(view.slice(1)); }
     if (r.startsWith("m-")) { const cs = D.concepts.filter(c => (c.ms || []).includes(r.slice(2))); if (!cs.length) return view; return view.concat([h("div", { class: "panel" }, [h("h3", { text: "Taught step by step in" })].concat(cs.map(conceptRow)))]); }
     return view; };
-  D._learn = { cState, CP, nextConcept, due, addDays, settle };
+  D._learn = { cState, CP, nextConcept, due, addDays, settle, daily, trackCards, count, kids, orderAll, trackOf, isDone, reviewItem, KIND };
 })();

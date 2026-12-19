@@ -16,7 +16,7 @@
   /* text with `code` spans and blank-line paragraphs */
   function rich(text, cls) {
     const box = h("div", { class: "stack" + (cls ? " " + cls : "") });
-    String(text || "").split("\n").forEach(par => { if (!par.trim()) return; const p = h("p"); par.split("`").forEach((s, i) => p.appendChild(i % 2 ? h("code", { text: s }) : document.createTextNode(s))); box.appendChild(p); });
+    String(text || "").split("\n").forEach(par => { if (!par.trim()) return; const p = h("p"); par.split("`").forEach((s, i) => { if (i % 2) return p.appendChild(h("code", { text: s })); s.split("**").forEach((t, j) => { if (t) p.appendChild(j % 2 ? h("strong", { text: t }) : document.createTextNode(t)); }); }); box.appendChild(p); });
     return box;
   }
   const sec = (title, kids) => h("div", { class: "sec" }, [h("h3", { text: title })].concat(kids));
@@ -85,7 +85,9 @@
     return null;
   }
   function tableEl(head, rows) { return h("table", null, [h("thead", null, [h("tr", null, head.map(x => h("th", { text: x })))]), h("tbody", null, rows.map(r => h("tr", null, r.map(c => h("td", { text: String(c) })))))]); }
-  function labBox(id) { const L = D.labs[id]; if (!L) return h("p", { class: "fb bad", text: "Lab " + id + " is missing." }); const box = h("div", { class: "lab-ui" }); try { L.make(box); } catch (e) { box.appendChild(h("p", { class: "fb bad", text: "This lab failed to start: " + e.message })); } return h("div", { class: "stack" }, [h("p", { class: "small" }, [h("b", { text: "Lab: " + L.title + " " }), chip(L.real ? "real project data" : "computed live on seeded demo data", L.real ? "exec" : "syn")]), box]); }
+  function labBox(id) { const L = D.labs[id]; if (!L) return h("p", { class: "fb bad", text: "Lab " + id + " is missing." }); const box = h("div", { class: "lab-ui" }); try { L.make(box); } catch (e) { box.appendChild(h("p", { class: "fb bad", text: "This lab failed to start: " + e.message })); }
+    let pred = null; if (L.predict) { const rec = (S.labs = S.labs || {}), st = rec[id] || (rec[id] = { q: {} }); pred = h("div", { class: "panel predict" }, [h("p", { class: "small" }, [h("b", { text: "Predict first. " }), "Commit to an answer before you touch the controls, then use the lab to check it."]), quizBlock(L.predict, 0, st.q, ok => { if (ok) st.ok = true; save(); }, "lp-" + id)]); }
+    return h("div", { class: "stack" }, [h("p", { class: "small" }, [h("b", { text: "Lab: " + L.title + " " }), chip(L.real ? "real project data" : "computed live on seeded demo data", L.real ? "exec" : "syn")]), pred, box, L.read ? h("p", { class: "fb" }, [h("b", { text: "How to read it: " }), L.read]) : null]); }
   function codeBlock(code, id) {
     const st = D.codeStatus[id], ws = D.workspace({ lang: "py", code, draftKey: "s:" + id, label: "Code sample, editable" });
     return h("div", { class: "stack" }, [ws.el, h("div", { class: "row" }, [st && st.ok ? chip("reference run passed in tests", "ok") : chip(st ? "not verified: " + st.why : "not run in tests", "warn")]),
@@ -242,7 +244,7 @@
     else if (r.startsWith("lab-")) { view = V.lab(r.slice(4)); tab = "labs"; }
     else { const pre = Object.keys(D.routes).find(k => r.startsWith(k)); if (pre) { const o = D.routes[pre](r.slice(pre.length)); view = o.view || notFound(); tab = o.tab; } else view = (V[r] || notFound)(); }
     if (D.decorate) view = D.decorate(r, view) || view;
-    const m = $("main"); m.textContent = ""; m.className = r.startsWith("k-") ? "wide" : ""; if (D.py) D.py.cancel(); view.forEach(n => n && m.appendChild(n));
+    const m = $("main"); m.textContent = ""; m.className = (D.wideRoute ? D.wideRoute(r) : r.startsWith("k-")) ? "wide" : ""; if (D.py) D.py.cancel(); view.forEach(n => n && m.appendChild(n));
     document.querySelectorAll(".tabs a").forEach(a => a.getAttribute("href") === "#" + tab ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
     window.scrollTo(0, 0);
   }

@@ -2,7 +2,7 @@
 import fs from "node:fs"; import vm from "node:vm"; import path from "node:path"; import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
-const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]).filter(s => !["js/app.js", "js/runner.js", "js/learn.js", "data/code-status.js"].includes(s));
+const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]).filter(s => !["js/app.js", "js/runner.js", "js/learn.js", "js/guides.js", "js/shell.js", "js/keywords.js", "data/code-status.js"].includes(s));
 for (const s of scripts) { if (!fs.existsSync(path.join(root, s))) { console.error("MISSING SCRIPT", s); process.exit(1); } vm.runInThisContext(fs.readFileSync(path.join(root, s), "utf8"), { filename: s }); }
 const D = globalThis.MLDATA; let fails = 0; const bad = (m) => { fails++; console.error("FAIL", m); };
 const ids = new Set(); const uniq = (kind, id) => { const k = kind + ":" + id; if (ids.has(k)) bad("duplicate id " + k); ids.add(k); if (!/^[a-z0-9-]+$/.test(id)) bad("bad id " + k); };
@@ -73,4 +73,25 @@ if (fails) { console.error(fails + " validation failure(s)"); process.exit(1); }
   for (const n of nbs) { if (!fs.existsSync(path.join(root, "notebooks", n.file))) E("notebook file missing: " + n.file); if (!n.executed) E("notebook not executed: " + n.file); }
   if (errs.length) { console.error("V3 VALIDATION FAILED\n" + errs.slice(0, 40).join("\n")); process.exit(1); }
   console.log("V3 OK: " + D.concepts.length + " concept lessons in " + D.tracks.length + " tracks; exercises " + JSON.stringify(kinds) + "; " + need + " machine-checked items all passing (" + JSON.stringify(st.exMeta) + "); " + Object.keys(D.variants).length + " review generators; " + nbs.length + " executed notebooks");
+}
+
+/* ---------- V4: model guides, use-case chains, keyword layer, labs with predictions, no placeholders ---------- */
+{
+  let v4 = 0; const E = m => { v4++; bad("V4 " + m); };
+  const PICS = ["line", "curve", "shrink", "counts", "neighbors", "steps", "forest", "boost", "tube", "robust", "bands", "sigmoid", "blobs", "textbars", "tree", "margin", "regions", "votes", "clusters", "dendrogram", "dbscan", "ellipses", "rings", "projection", "embedding", "fences", "anomaly", "series", "seasonal", "lags", "network", "image", "attention", "recmatrix", "graph", "posterior", "survival", "causal", "policy"];
+  const guiSrc = fs.readFileSync(path.join(root, "js/guides.js"), "utf8"); PICS.forEach(p => { if (!new RegExp("\\b" + p + ": c =>").test(guiSrc)) E("picture kind " + p + " is not drawn in js/guides.js"); });
+  for (const m of D.models) { const g = (D.guides || {})[m.id]; if (!g) { E("model " + m.id + " has no guide (data/model-guides.js)"); continue; }
+    if (!PICS.includes(g.pic)) E("model " + m.id + " picture kind " + g.pic + " unknown");
+    for (const k of ["an", "find", "decide", "next"]) if (!g[k] || g[k].length < 40) E("model " + m.id + " guide field " + k + " missing or too short");
+    if (!(g.interp >= 1 && g.interp <= 3) || !(g.diff >= 1 && g.diff <= 4) || !["low", "medium", "high"].includes(g.cost) || !Array.isArray(g.data) || !g.data.length) E("model " + m.id + " guide tags malformed"); }
+  Object.keys(D.guides || {}).forEach(id => { if (!M.has(id)) E("guide for unknown model " + id); });
+  for (const l of D.lessons) { const u = D.usecases[l.tr === "P" ? "project" : l.id]; if (!u) E("lesson " + l.id + " has no use-case chain"); else for (const k of ["find", "decide", "next", "s"]) if (!u[k] || u[k].length < 30) E("use case " + l.id + " field " + k + " too short"); }
+  for (const c of D.concepts) { if (c.uc) for (const k of ["find", "decide", "next"]) if (!c.uc[k]) E("concept " + c.id + " uc." + k + " missing"); if (c.lab && !D.labs[c.lab]) E("concept " + c.id + " links missing lab " + c.lab); }
+  const terms = new Set(D.gloss.map(g => g[0])); D.gloss.forEach(g => { if (!(D.glossUse || {})[g[0]]) E("glossary term without 'use it to decide' line: " + g[0]); if (g[2] && !L.has(g[2])) E("glossary term " + g[0] + " links missing lesson " + g[2]); });
+  if (terms.size !== D.gloss.length) E("duplicate glossary terms");
+  Object.keys(D.glossAlias || {}).forEach(t => { if (!terms.has(t)) E("alias for unknown term " + t); });
+  for (const id of ["clt", "gd", "split3", "cmcost", "sqljoin", "missing"]) { const b = D.labs[id]; if (!b) { E("lab " + id + " missing"); continue; } if (!b.predict || !b.predict.w || (b.predict.o ? !(b.predict.a >= 0 && b.predict.a < b.predict.o.length) : typeof b.predict.n !== "number")) E("lab " + id + " predict-first question malformed"); if (!b.read) E("lab " + id + " lacks a how-to-read note"); }
+  for (const f of ["js/shell.js", "js/guides.js", "js/keywords.js", "js/labs-v4.js", "data/concepts-6.js", "data/model-guides.js", "data/usecases.js", "data/glossary-v4.js", "css/v4.css"]) { const t = fs.readFileSync(path.join(root, f), "utf8"); if (/\b(TODO|TBD|lorem ipsum|coming soon|placeholder text)\b/i.test(t)) E(f + " contains placeholder wording"); }
+  if (fails) process.exit(1);
+  console.log("V4 OK: " + Object.keys(D.guides).length + " model guides, " + Object.keys(D.usecases).length + " use-case chains, " + D.gloss.length + " glossary terms with decision lines, " + Object.keys(D.glossAlias).length + " alias sets, " + Object.keys(D.labs).length + " labs (6 with predict-first), " + D.concepts.length + " concept lessons");
 }

@@ -30,15 +30,26 @@ def maintenance():
     ap_rand = cross_val_score(rf, X, y, cv=StratifiedKFold(5, shuffle=True, random_state=0), scoring="average_precision").mean()
     oof = cross_val_predict(rf, X, y, cv=GroupKFold(5), groups=machine, method="predict_proba")[:, 1]
     ap_grp = average_precision_score(y, oof)
-    c_fn, c_fp = 8000, 300
-    costs = {t: int(((oof < t) & (y == 1)).sum() * c_fn + ((oof >= t) & (y == 0)).sum() * c_fp) for t in np.round(np.arange(0.02, 0.6, 0.02), 2)}
-    best = min(costs, key=costs.get); tn, fp, fn, tp = confusion_matrix(y, oof >= best).ravel()
+    # Threshold choice and final check are kept apart: 48 machines for training and validation, 12 machines never touched until the end.
+    c_fn, c_fp = 8000, 300; dev = machine < 48; test = ~dev
+    oof_dev = cross_val_predict(rf, X[dev], y[dev], cv=GroupKFold(5), groups=machine[dev], method="predict_proba")[:, 1]
+    cost = lambda yy, pp, t: int(((pp < t) & (yy == 1)).sum() * c_fn + ((pp >= t) & (yy == 0)).sum() * c_fp)
+    grid = np.round(np.arange(0.02, 0.6, 0.02), 2); best = min(grid, key=lambda t: cost(y[dev], oof_dev, t))
+    p_test = rf.fit(X[dev], y[dev]).predict_proba(X[test])[:, 1]
+    tn, fp, fn, tp = confusion_matrix(y[test], p_test >= best).ravel()
+    day = np.tile(np.arange(days), n_m)[test]; cap = 2; hit = flagged = 0          # capacity: the crew can check 2 machines a day
+    for d in range(days):
+        idx = np.where(day == d)[0]; top = idx[np.argsort(-p_test[idx])[:cap]]; flagged += len(top); hit += int(y[test][top].sum())
     R["maintenance"] = dict(head=["Measure", "Value"], rows=[["Machine-days", len(y)], ["Failure share", r3(y.mean())], ["Do-nothing accuracy", r3(1 - y.mean())],
         ["PR AUC, random row split", r3(ap_rand)], ["PR AUC, whole machines held out", r3(ap_grp)], ["No-skill PR AUC", r3(y.mean())],
-        ["Lowest-cost threshold (miss 8,000 : false alarm 300)", best], ["At that threshold: failures caught / missed", f"{tp} / {fn}"], ["False alarms", int(fp)],
-        ["Total cost at that threshold", costs[best]], ["Cost of never alerting", int(y.sum() * c_fn)]],
+        ["Threshold chosen on validation (48 machines, out-of-fold; miss 8,000 : false alarm 300)", float(best)],
+        ["Validation cost at that threshold", cost(y[dev], oof_dev, best)],
+        ["Independent test (12 machines never used): failures caught / missed", f"{tp} / {fn}"], ["Independent test: false alarms", int(fp)],
+        ["Independent test: PR AUC", r3(average_precision_score(y[test], p_test))],
+        ["Independent test: total cost", cost(y[test], p_test, best)], ["Independent test: cost of never alerting", int(y[test].sum() * c_fn)],
+        [f"With capacity for {cap} checks a day on the test machines: failures caught / checks made", f"{hit} / {flagged}"], ["Failures on the test machines", int(y[test].sum())]],
         bars=[["random row split", r3(ap_rand)], ["machines held out", r3(ap_grp)], ["no skill", r3(y.mean())]], barNote="PR AUC under two validation designs.",
-        note="Random forest, out-of-fold predictions. The random split looks better because the model recognizes machines it has already seen. Costs are assumptions.")
+        note="Random forest. The random split looks better because the model recognizes machines it has already seen. The threshold is chosen on validation machines only and then applied once to 12 machines the model never saw. The data are simulated: each row is a machine-day with a same-day failure flag, so no warning lead time is modeled; a real project must label failures some days ahead so that maintenance can be scheduled. Costs and the capacity of 2 checks a day are assumptions.")
 
 
 def defects():

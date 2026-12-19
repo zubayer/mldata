@@ -2,7 +2,10 @@
 "use strict";
 (function () {
   const D = window.MLDATA, $ = id => document.getElementById(id);
-  const KEY = "mldata-v2";
+  const KEY = "mldata-v3", OLD_KEY = "mldata-v2";
+  const fresh = () => ({ v: 3, lessons: {}, models: {}, practice: { n: 0, ok: 0, days: {} }, last: null, concepts: {}, drafts: {}, lastConcept: null });
+  /* v2 -> v3: same lesson and model records, plus concepts and code drafts. The v2 record is left in place as a backup. */
+  const upgrade = s => (s && typeof s === "object" && typeof s.lessons === "object" && (s.v === 2 || s.v === 3)) ? Object.assign(fresh(), s, { v: 3 }) : null;
   /* ---------- tiny DOM helpers ---------- */
   function h(tag, attrs, kids) {
     const e = document.createElement(tag);
@@ -24,8 +27,8 @@
   const lesson = id => byId(D.lessons, id), model = id => byId(D.models, id), kase = id => byId(D.cases, id);
 
   /* ---------- progress ---------- */
-  let S = { v: 2, lessons: {}, models: {}, practice: { n: 0, ok: 0, days: {} }, last: null }, saveOk = true;
-  function load() { try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.v === 2) S = Object.assign(S, s); } catch (e) { saveOk = false; } }
+  let S = fresh(), saveOk = true, migrated = false;
+  function load() { try { let s = upgrade(JSON.parse(localStorage.getItem(KEY) || "null")); if (!s) { s = upgrade(JSON.parse(localStorage.getItem(OLD_KEY) || "null")); if (s) migrated = true; } if (s) { S = s; if (migrated) localStorage.setItem(KEY, JSON.stringify(S)); } } catch (e) { saveOk = false; } }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); saveOk = true; } catch (e) { saveOk = false; } const n = $("save-state"); if (n) n.textContent = saveOk ? "Saved in this browser" : "Not saved: storage is blocked"; }
   const today = () => new Date().toISOString().slice(0, 10);
   function LP(id) { return S.lessons[id] || (S.lessons[id] = { q: {} }); }
@@ -84,12 +87,9 @@
   function tableEl(head, rows) { return h("table", null, [h("thead", null, [h("tr", null, head.map(x => h("th", { text: x })))]), h("tbody", null, rows.map(r => h("tr", null, r.map(c => h("td", { text: String(c) })))))]); }
   function labBox(id) { const L = D.labs[id]; if (!L) return h("p", { class: "fb bad", text: "Lab " + id + " is missing." }); const box = h("div", { class: "lab-ui" }); try { L.make(box); } catch (e) { box.appendChild(h("p", { class: "fb bad", text: "This lab failed to start: " + e.message })); } return h("div", { class: "stack" }, [h("p", { class: "small" }, [h("b", { text: "Lab: " + L.title + " " }), chip(L.real ? "real project data" : "computed live on seeded demo data", L.real ? "exec" : "syn")]), box]); }
   function codeBlock(code, id) {
-    const st = D.codeStatus[id], pre = h("pre", { text: code }), note = h("span", { class: "small muted" });
-    return h("div", { class: "stack" }, [pre, h("div", { class: "row" }, [
-      h("button", { class: "btn ghost sm", type: "button", text: "Copy code", onclick: async () => { try { await navigator.clipboard.writeText(code); note.textContent = "Copied. Paste into Colab or Jupyter."; } catch (e) { note.textContent = "Copy is blocked here; select the code by hand."; } } }),
-      st && st.ok ? chip("ran without error in tests", "ok") : chip(st ? "not verified: " + st.why : "not run in tests", "warn"), note]),
-      st && st.out ? h("div", { class: "out", text: "Output when tested (" + st.env + "):\n" + st.out }) : null,
-      h("p", { class: "small muted", text: "Python does not run inside this page. Copy the code into Colab or Jupyter to run and change it." })]);
+    const st = D.codeStatus[id], ws = D.workspace({ lang: "py", code, draftKey: "s:" + id, label: "Code sample, editable" });
+    return h("div", { class: "stack" }, [ws.el, h("div", { class: "row" }, [st && st.ok ? chip("reference run passed in tests", "ok") : chip(st ? "not verified: " + st.why : "not run in tests", "warn")]),
+      st && st.out ? details("Output from the reference run (" + st.env + ")", h("div", { class: "out", text: st.out })) : null]);
   }
   function modelCode(m) { if (m.code) return m.code; const t = D.tpl[m.tpl]; return t ? t.replace("{IMP}", m.imp).replace("{EST}", m.est) : ""; }
   D.modelCode = modelCode;
@@ -120,6 +120,7 @@
     out.textContent = ""; q = q.trim().toLowerCase(); if (q.length < 2) return;
     const hit = (s) => String(s || "").toLowerCase().includes(q), res = [];
     D.lessons.forEach(l => { if (hit(l.t) || hit(l.obj) || hit(l.fam) || hit(l.tech)) res.push(["l-" + l.id, l.t, "Lesson · " + l.fam]); });
+    D.concepts.forEach(c => { if (hit(c.t) || hit(c.goal)) res.push(["k-" + c.id, c.t, "Concept lesson"]); });
     D.models.forEach(m => { if (hit(m.n) || hit(m.fam) || hit(m.how)) res.push(["m-" + m.id, m.n, "Model · " + m.fam]); });
     D.cases.forEach(c => { if (hit(c.t) || hit(c.problem)) res.push(["c-" + c.id, c.t, "Case study"]); });
     Object.keys(D.labs).forEach(k => { if (hit(D.labs[k].title)) res.push(["lab-" + k, D.labs[k].title, "Lab"]); });
@@ -216,7 +217,7 @@
     const order = ["Unseen", "Introduced", "Practiced", "Practiced (all correct with help)", "Demonstrated", "Retained"];
     const ta = h("textarea", { id: "io", class: "mono", "aria-label": "Progress data", placeholder: "Exported progress appears here. To import, paste exported text and press Import." }), note = h("p", { class: "small", "aria-live": "polite" });
     let armed = false; const resetBtn = h("button", { class: "btn ghost sm", type: "button", text: "Reset all progress" });
-    resetBtn.addEventListener("click", () => { if (!armed) { armed = true; resetBtn.textContent = "Tap again to erase everything"; note.textContent = "Export first if you want a copy."; return; } S = { v: 2, lessons: {}, models: {}, practice: { n: 0, ok: 0, days: {} }, last: null }; save(); render(); });
+    resetBtn.addEventListener("click", () => { if (!armed) { armed = true; resetBtn.textContent = "Tap again to erase everything"; note.textContent = "Export first if you want a copy."; return; } S = fresh(); save(); render(); });
     let v1 = null; try { v1 = JSON.parse(localStorage.getItem("ccd-studio-v1") || "null"); } catch (e) {}
     const v1n = v1 && v1.attempts ? Object.keys(v1.attempts).filter(k => /^q\d/.test(k) && v1.attempts[k].correct).length : 0;
     const started = D.lessons.filter(l => mastery(l.id) !== "Unseen");
@@ -226,7 +227,7 @@
       h("div", { class: "panel" }, [h("h3", { text: "Lessons you have started" })].concat(started.length ? started.map(lessonRow) : [h("p", { class: "small muted", text: "None yet." })])),
       h("div", { class: "panel" }, [h("h3", { text: "Export, import, reset" }), h("div", { class: "row" }, [
         h("button", { class: "btn sm", type: "button", text: "Export", onclick: () => { ta.value = JSON.stringify(S); ta.focus(); ta.select(); note.textContent = "Exported below. Copy and keep it."; } }),
-        h("button", { class: "btn ghost sm", type: "button", text: "Import", onclick: () => { try { const s = JSON.parse(ta.value); if (!s || s.v !== 2 || typeof s.lessons !== "object") throw new Error("not MLDATA V2 progress"); S = Object.assign({ v: 2, lessons: {}, models: {}, practice: { n: 0, ok: 0, days: {} }, last: null }, s); save(); note.textContent = "Imported " + Object.keys(S.lessons).length + " lesson records."; setTimeout(render, 600); } catch (e) { note.textContent = "Import failed: " + e.message + ". Paste the full exported text."; } } }), resetBtn]), ta, note])];
+        h("button", { class: "btn ghost sm", type: "button", text: "Import", onclick: () => { try { const s = upgrade(JSON.parse(ta.value)); if (!s) throw new Error("not MLDATA progress (version 2 or 3)"); S = s; save(); note.textContent = "Imported " + Object.keys(S.lessons).length + " lesson records."; setTimeout(render, 600); } catch (e) { note.textContent = "Import failed: " + e.message + ". Paste the full exported text."; } } }), resetBtn]), ta, note])];
   };
   V.navigator = () => { const box = h("div", { class: "lab-ui" }); D.labs.navigator.make(box); return [h("div", { class: "stack" }, [h("h1", { text: "Model selection navigator" }), h("p", { text: "Describe the problem. You get candidate families, a baseline, preprocessing, a split and metrics, each with the reason. It narrows what to try; validation on your data decides." })]), h("div", { class: "panel" }, [box])]; };
   function notFound() { return [h("h1", { text: "Page not found" }), h("p", null, ["That link does not match any page. ", link("home", "Go to the start page"), "."])]; }
@@ -239,8 +240,9 @@
     else if (r.startsWith("m-")) { view = V.model(r.slice(2)); tab = "models"; }
     else if (r.startsWith("c-")) { view = V.case(r.slice(2)); tab = "projects"; }
     else if (r.startsWith("lab-")) { view = V.lab(r.slice(4)); tab = "labs"; }
-    else view = (V[r] || notFound)();
-    const m = $("main"); m.textContent = ""; view.forEach(n => n && m.appendChild(n));
+    else { const pre = Object.keys(D.routes).find(k => r.startsWith(k)); if (pre) { const o = D.routes[pre](r.slice(pre.length)); view = o.view || notFound(); tab = o.tab; } else view = (V[r] || notFound)(); }
+    if (D.decorate) view = D.decorate(r, view) || view;
+    const m = $("main"); m.textContent = ""; m.className = r.startsWith("k-") ? "wide" : ""; if (D.py) D.py.cancel(); view.forEach(n => n && m.appendChild(n));
     document.querySelectorAll(".tabs a").forEach(a => a.getAttribute("href") === "#" + tab ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
     window.scrollTo(0, 0);
   }
@@ -251,5 +253,5 @@
   };
   D._test = { mastery, state: () => S, load };
   D.render = render;
-  D.h = h; D.tableEl = tableEl;
+  D.h = h; D.tableEl = tableEl; D.routes = D.routes || {}; D.V = V; D.quizBlock = quizBlock; D.viz = viz; D.labBox = labBox; D.sec = sec; D.rich = rich; D.link = link; D.chip = chip; D.listItem = listItem; D.saveState = save; D.lessonMastery = mastery; D.today = today; D.notFound = notFound; D.LV = LV; D.wasMigrated = () => migrated; D.details = details; D.setState = v => { S = v; };
 })();

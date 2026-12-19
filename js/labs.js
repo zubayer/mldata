@@ -24,7 +24,20 @@
   function lab(id, title, family, ask, build, real) { D.labs[id] = { title, family, ask, real: !!real, make(box) { const run = () => { box.textContent = ""; build(box); box.appendChild(h("div", null, [h("button", { class: "btn ghost sm", type: "button", text: "Reset lab", onclick: run })])); }; run(); } }; }
   const out = box => { const o = h("div", { class: "out", "aria-live": "polite" }); box.appendChild(o); return o; };
   const W = 360, H = 260;
-  function frame(x, xs, ys) { const pad = 26, sx = v => pad + (v - xs[0]) / (xs[1] - xs[0]) * (W - 2 * pad), sy = v => H - pad - (v - ys[0]) / (ys[1] - ys[0]) * (H - 2 * pad); x.clearRect(0, 0, W, H); x.strokeStyle = css("--line"); x.lineWidth = 1; x.strokeRect(pad, pad, W - 2 * pad, H - 2 * pad); x.fillStyle = css("--muted"); x.font = "10px sans-serif"; x.fillText(f(xs[0], 1), pad, H - 10); x.fillText(f(xs[1], 1), W - pad - 18, H - 10); x.fillText(f(ys[1], 1), 2, pad + 4); x.fillText(f(ys[0], 1), 2, H - pad); return { sx, sy }; }
+  function frame(x, xs, ys, xl, yl) { const pad = 26, sx = v => pad + (v - xs[0]) / (xs[1] - xs[0]) * (W - 2 * pad), sy = v => H - pad - (v - ys[0]) / (ys[1] - ys[0]) * (H - 2 * pad); x.clearRect(0, 0, W, H); x.strokeStyle = css("--line"); x.lineWidth = 1; x.strokeRect(pad, pad, W - 2 * pad, H - 2 * pad); x.fillStyle = css("--muted"); x.font = "10px sans-serif";
+    /* five numbered ticks on each axis, with optional axis titles (xl, yl) */
+    const dec = r => { const st = Math.abs(r[1] - r[0]) / 4; return st >= 10 ? 0 : st >= 1 ? 1 : 2; };
+    for (let i = 0; i <= 4; i++) { const vx = xs[0] + (xs[1] - xs[0]) * i / 4, vy = ys[0] + (ys[1] - ys[0]) * i / 4, px = sx(vx), py = sy(vy);
+      x.beginPath(); x.moveTo(px, H - pad); x.lineTo(px, H - pad + 4); x.moveTo(pad - 4, py); x.lineTo(pad, py); x.stroke();
+      x.textAlign = i === 0 ? "left" : i === 4 ? "right" : "center"; x.fillText(f(vx, dec(xs)), px, H - pad + 14);
+      x.textAlign = "left"; x.fillText(f(vy, dec(ys)), 1, Math.min(H - pad, Math.max(pad + 8, py + 3))); }
+    if (xl) { x.textAlign = "right"; x.fillText(xl, W - pad, H - 1); } if (yl) { x.textAlign = "left"; x.fillText(yl, pad + 4, pad - 6); } x.textAlign = "left";
+    return { sx, sy }; }
+  /* numbered ticks for labs that draw their own axes: xt / yt are arrays of values; sx / sy map values to pixels */
+  function ticks(x, sx, sy, xt, yt, x0, y0, xl, yl) { x.save(); x.strokeStyle = css("--line"); x.fillStyle = css("--muted"); x.font = "10px sans-serif"; x.lineWidth = 1;
+    xt.forEach(v => { x.beginPath(); x.moveTo(sx(v), y0); x.lineTo(sx(v), y0 + 4); x.stroke(); x.textAlign = "center"; x.fillText(String(v), sx(v), y0 + 14); });
+    yt.forEach(v => { x.beginPath(); x.moveTo(x0 - 4, sy(v)); x.lineTo(x0, sy(v)); x.stroke(); x.textAlign = "right"; x.fillText(String(v), x0 - 5, sy(v) + 3); });
+    x.textAlign = "right"; if (xl) x.fillText(xl, sx(xt[xt.length - 1]), y0 + 26); x.textAlign = "left"; if (yl) x.fillText(yl, x0 + 4, sy(yt[yt.length - 1]) - 4); x.restore(); }
   const dot = (x, px, py, col, r, hollow) => { x.beginPath(); x.arc(px, py, r || 3, 0, 7); if (hollow) { x.strokeStyle = col; x.lineWidth = 1.5; x.stroke(); } else { x.fillStyle = col; x.fill(); } };
 
   /* ---------- 1. NumPy axis ---------- */
@@ -64,7 +77,7 @@
       const d = deg(), feats = t => Array.from({ length: d + 1 }, (_, k) => Math.pow(t, k)), X = tr.map(p => feats(p[0]));
       const A = Array.from({ length: d + 1 }, (_, i) => Array.from({ length: d + 1 }, (_, j) => X.reduce((s, row) => s + row[i] * row[j], 0) + (i === j ? 1e-8 : 0))), b = Array.from({ length: d + 1 }, (_, i) => X.reduce((s, row, k) => s + row[i] * tr[k][1], 0)), w = solve(A, b);
       const pred = t => feats(t).reduce((s, v, k) => s + v * w[k], 0), rmse = pts => Math.sqrt(mean(pts.map(p => Math.pow(p[1] - pred(p[0]), 2))));
-      const F = frame(x, [-1, 1], [-2.2, 2.2]); te.forEach(p => dot(x, F.sx(p[0]), F.sy(p[1]), css("--line"), 2)); tr.forEach(p => dot(x, F.sx(p[0]), F.sy(p[1]), css("--no"), 3.5));
+      const F = frame(x, [-1, 1], [-2.2, 2.2], "x", "y"); te.forEach(p => dot(x, F.sx(p[0]), F.sy(p[1]), css("--line"), 2)); tr.forEach(p => dot(x, F.sx(p[0]), F.sy(p[1]), css("--no"), 3.5));
       x.strokeStyle = css("--yes"); x.lineWidth = 2; x.beginPath(); for (let i = 0; i <= 120; i++) { const t = -1 + i / 60, y = Math.max(-2.2, Math.min(2.2, pred(t))); i ? x.lineTo(F.sx(t), F.sy(y)) : x.moveTo(F.sx(t), F.sy(y)); } x.stroke();
       o.textContent = "blue = training points, grey = 80 unseen test points, red = fitted curve\ntrain RMSE " + f(rmse(tr), 3) + "   test RMSE " + f(rmse(te), 3) + "\n" + (rmse(te) > rmse(tr) * 1.8 ? "Test error is far above training error: the curve is fitting noise (overfitting)." : d <= 1 ? "A straight line misses the bend: both errors stay high (underfitting)." : "Training and test error are close: this complexity generalizes."); }
     go();
@@ -84,10 +97,10 @@
   });
   /* ---------- 6. sigmoid ---------- */
   lab("sigmoid", "Logistic sigmoid and threshold", "Classification", "Set the weight to 0. What does the model predict for every unit, and why?", box => {
-    const pts = [[1, 0], [2, 0], [2.5, 0], [3, 0], [3.5, 1], [4, 0], [4.5, 1], [5, 1], [6, 1], [7, 1]], x = canvas(box, W, 200, "Sigmoid curve of predicted failure probability against vibration"), o = out(box);
+    const pts = [[1, 0], [2, 0], [2.5, 0], [3, 0], [3.5, 1], [4, 0], [4.5, 1], [5, 1], [6, 1], [7, 1]], x = canvas(box, W, 220, "Sigmoid curve of predicted failure probability against vibration"), o = out(box);
     const w = slider(box, "Weight w", -1, 4, .1, 1.5, v => f(v, 1), go), b = slider(box, "Intercept b", -12, 4, .1, -6, v => f(v, 1), go), t = slider(box, "Threshold", .05, .95, .05, .5, v => f(v), go);
-    function go() { const pr = v => 1 / (1 + Math.exp(-(w() * v + b()))); x.clearRect(0, 0, W, 200); const sx = v => 20 + v / 8 * (W - 40), sy = p => 180 - p * 160;
-      x.strokeStyle = css("--line"); x.beginPath(); x.moveTo(20, sy(t())); x.lineTo(W - 20, sy(t())); x.stroke(); x.strokeStyle = css("--accent"); x.lineWidth = 2; x.beginPath(); for (let i = 0; i <= 80; i++) { const v = i / 10; i ? x.lineTo(sx(v), sy(pr(v))) : x.moveTo(sx(v), sy(pr(v))); } x.stroke();
+    function go() { const pr = v => 1 / (1 + Math.exp(-(w() * v + b()))); x.clearRect(0, 0, W, 220); const sx = v => 34 + v / 8 * (W - 50), sy = p => 180 - p * 160; ticks(x, sx, sy, [0, 2, 4, 6, 8], [0, 0.25, 0.5, 0.75, 1], 34, 180, "vibration (mm/s)", "p(fail)");
+      x.strokeStyle = css("--line"); x.beginPath(); x.moveTo(34, sy(t())); x.lineTo(W - 16, sy(t())); x.stroke(); x.strokeStyle = css("--accent"); x.lineWidth = 2; x.beginPath(); for (let i = 0; i <= 80; i++) { const v = i / 10; i ? x.lineTo(sx(v), sy(pr(v))) : x.moveTo(sx(v), sy(pr(v))); } x.stroke();
       let tp = 0, fp = 0, fn = 0, tn = 0, ll = 0; pts.forEach(p => { const q = pr(p[0]), hat = q >= t() ? 1 : 0; dot(x, sx(p[0]), sy(p[1]), p[1] ? css("--yes") : css("--no"), 4, hat !== p[1]); p[1] ? (hat ? tp++ : fn++) : (hat ? fp++ : tn++); ll -= p[1] ? Math.log(Math.max(q, 1e-9)) : Math.log(Math.max(1 - q, 1e-9)); });
       o.textContent = "p(fail) = 1 / (1 + e^-(w*vibration + b)); red = failed, blue = ran fine, hollow = misclassified\nTP " + tp + "  FP " + fp + "  FN " + fn + "  TN " + tn + "   log-loss " + f(ll / 10, 3) + "\nA vibration of " + (w() ? f(-b() / w(), 2) : "(none)") + " mm/s gives p = 0.5. Each +1 mm/s multiplies the odds by e^w = " + f(Math.exp(w()), 2) + "."; }
     go();
@@ -95,12 +108,12 @@
   /* ---------- 7. threshold on real credit data ---------- */
   lab("threshold", "Threshold and cost on your credit model", "Model evaluation", "Set a missed defaulter to cost 5 times a false alarm. Which threshold has the lowest total cost?", box => {
     const sw = (D.credit || {}).sweep; if (!sw) { box.appendChild(h("p", { class: "fb bad", text: "data/credit.js is not loaded." })); return; }
-    const x = canvas(box, W, 220, "Precision and recall against threshold for the random forest, out-of-fold on the training set"), o = out(box);
+    const x = canvas(box, W, 236, "Precision and recall against threshold for the random forest, out-of-fold on the training set"), o = out(box);
     const ti = slider(box, "Threshold", 0, sw.length - 1, 1, 9, v => f(sw[v].t), go), cfn = slider(box, "Cost of a missed defaulter", 1, 20, 1, 5, v => v + " units", go), cfp = slider(box, "Cost of a false alarm", 1, 20, 1, 1, v => v + " units", go);
     function go() { const s = sw[ti()], P = s.tp + s.fp ? s.tp / (s.tp + s.fp) : NaN, Rc = s.tp / (s.tp + s.fn), cost = q => q.fn * cfn() + q.fp * cfp(), best = sw.reduce((a, q) => cost(q) < cost(a) ? q : a);
-      x.clearRect(0, 0, W, 220); const sx = t => 24 + t * (W - 48), sy = v => 200 - v * 180; x.strokeStyle = css("--line"); x.strokeRect(24, 20, W - 48, 180);
+      x.clearRect(0, 0, W, 236); const sx = t => 34 + t * (W - 50), sy = v => 200 - v * 180; x.strokeStyle = css("--line"); x.strokeRect(34, 20, W - 50, 180); ticks(x, sx, sy, [0, 0.2, 0.4, 0.6, 0.8, 1], [0, 0.25, 0.5, 0.75, 1], 34, 200, "threshold", "");
       [["--yes", q => q.tp / (q.tp + q.fn)], ["--no", q => q.tp + q.fp ? q.tp / (q.tp + q.fp) : 1]].forEach(([c, fn]) => { x.strokeStyle = css(c); x.lineWidth = 2; x.beginPath(); sw.forEach((q, i) => i ? x.lineTo(sx(q.t), sy(fn(q))) : x.moveTo(sx(q.t), sy(fn(q)))); x.stroke(); });
-      x.strokeStyle = css("--ink"); x.lineWidth = 1; x.beginPath(); x.moveTo(sx(s.t), 20); x.lineTo(sx(s.t), 200); x.stroke(); x.fillStyle = css("--muted"); x.font = "10px sans-serif"; x.fillText("red = recall, blue = precision, x = threshold 0 to 1", 28, 14);
+      x.strokeStyle = css("--ink"); x.lineWidth = 1; x.beginPath(); x.moveTo(sx(s.t), 20); x.lineTo(sx(s.t), 200); x.stroke(); x.fillStyle = css("--muted"); x.font = "10px sans-serif"; x.fillText("red = recall, blue = precision (share, 0 to 1)", 38, 14);
       o.textContent = "24,000 training clients, out-of-fold predictions (the test set is untouched)\nTP " + s.tp + "  FP " + s.fp + "  FN " + s.fn + "  TN " + s.tn + "\nprecision " + f(P, 3) + "  recall " + f(Rc, 3) + "  accuracy " + f((s.tp + s.tn) / 24000, 3) + "\ntotal cost at this threshold: " + cost(s).toLocaleString() + " units\nlowest-cost threshold for these costs: " + f(best.t) + " (" + cost(best).toLocaleString() + " units)\nThe cost figures are your assumption, not data from the bank."; }
     go();
   }, true);
@@ -120,7 +133,7 @@
       else if (a === "tree") { const t = grow(tr, depth()); pred = q => walk(t, q); }
       else if (a === "forest") { const r = rng(5), ts = []; for (let i = 0; i < 25; i++) ts.push(grow(tr.map(() => tr[Math.floor(r() * tr.length)]), depth(), r)); pred = q => ts.filter(t => walk(t, q)).length * 2 > ts.length ? 1 : 0; }
       else pred = linear(a === "svm", Math.pow(10, C()));
-      const F = frame(x, [-1.8, 2.8], [-1.4, 1.9]), g = 46; for (let i = 0; i < g; i++) for (let j = 0; j < g; j++) { const px = -1.8 + 4.6 * (i + .5) / g, py = -1.4 + 3.3 * (j + .5) / g; x.globalAlpha = .16; x.fillStyle = pred([px, py]) ? css("--yes") : css("--no"); x.fillRect(F.sx(px) - 3.6, F.sy(py) - 2.4, 7.2, 4.8); } x.globalAlpha = 1;
+      const F = frame(x, [-1.8, 2.8], [-1.4, 1.9], "feature 1", "feature 2"), g = 46; for (let i = 0; i < g; i++) for (let j = 0; j < g; j++) { const px = -1.8 + 4.6 * (i + .5) / g, py = -1.4 + 3.3 * (j + .5) / g; x.globalAlpha = .16; x.fillStyle = pred([px, py]) ? css("--yes") : css("--no"); x.fillRect(F.sx(px) - 3.6, F.sy(py) - 2.4, 7.2, 4.8); } x.globalAlpha = 1;
       tr.forEach(q => dot(x, F.sx(q[0]), F.sy(q[1]), q[2] ? css("--yes") : css("--no"), 3));
       const acc = P => P.filter(q => pred(q) === q[2]).length / P.length; o.textContent = "90 training points shown; 200 holdout points scored but not drawn\ntraining accuracy " + f(acc(tr), 3) + "   holdout accuracy " + f(acc(te), 3) + "\nactive setting: " + (a === "knn" ? "k = " + k() : a === "tree" || a === "forest" ? "depth = " + depth() : a === "svm" ? "C = " + f(Math.pow(10, C()), 2) : "none") + (acc(tr) - acc(te) > .08 ? "\nThe gap between the two is the model memorizing training points." : ""); }
     go();
@@ -144,7 +157,7 @@
         const inertia = P.reduce((s, p, i) => s + (p[0] - C[lab[i]][0]) ** 2 + (p[1] - C[lab[i]][1]) ** 2, 0); msg = "k-means, k = " + k() + ": inertia (sum of squared distances to centers) = " + f(inertia, 2) + "\nInertia always falls as k grows, so it cannot choose k on its own."; }
       else { lab = new Array(P.length).fill(-2); let c = -1; const nb = i => P.map((q, j) => j).filter(j => Math.hypot(P[i][0] - P[j][0], P[i][1] - P[j][1]) <= eps()); for (let i = 0; i < P.length; i++) { if (lab[i] !== -2) continue; const N = nb(i); if (N.length < mp()) { lab[i] = -1; continue; } c++; lab[i] = c; const Q = N.slice(); while (Q.length) { const j = Q.pop(); if (lab[j] === -1) lab[j] = c; if (lab[j] !== -2) continue; lab[j] = c; const M = nb(j); if (M.length >= mp()) Q.push(...M); } }
         msg = "DBSCAN: " + (c + 1) + " clusters, " + lab.filter(v => v === -1).length + " points labeled noise (hollow)\nIt joins points that have at least min_samples neighbors within eps."; }
-      const F = frame(x, [-1.6, 3.2], [-1.2, 2.8]); P.forEach((p, i) => dot(x, F.sx(p[0]), F.sy(p[1]), lab[i] < 0 ? css("--muted") : css(pal[lab[i] % 6]), 3, lab[i] < 0)); o.textContent = msg; }
+      const F = frame(x, [-1.6, 3.2], [-1.2, 2.8], "feature 1", "feature 2"); P.forEach((p, i) => dot(x, F.sx(p[0]), F.sy(p[1]), lab[i] < 0 ? css("--muted") : css(pal[lab[i] % 6]), 3, lab[i] < 0)); o.textContent = msg; }
     go();
   });
   /* ---------- 11. PCA ---------- */
@@ -152,7 +165,7 @@
     const x = canvas(box, W, H, "Scatter of two correlated sensors with the first principal axis drawn"), o = out(box), rho = slider(box, "Correlation between sensors", 0, .98, .02, .8, v => f(v), go);
     function go() { const r = rng(8), P = []; for (let i = 0; i < 80; i++) { const a = gauss(r), b = gauss(r); P.push([a, rho() * a + Math.sqrt(1 - rho() * rho()) * b]); }
       const mx = mean(P.map(p => p[0])), my = mean(P.map(p => p[1])), a = mean(P.map(p => (p[0] - mx) ** 2)), d = mean(P.map(p => (p[1] - my) ** 2)), b = mean(P.map(p => (p[0] - mx) * (p[1] - my))), tr = a + d, det = a * d - b * b, l1 = tr / 2 + Math.sqrt(tr * tr / 4 - det), l2 = tr - l1, v = Math.abs(b) > 1e-9 ? [l1 - d, b] : [1, 0], nrm = Math.hypot(v[0], v[1]), u = [v[0] / nrm, v[1] / nrm];
-      const F = frame(x, [-3, 3], [-3, 3]); P.forEach(p => dot(x, F.sx(p[0]), F.sy(p[1]), css("--no"), 2.5)); x.strokeStyle = css("--yes"); x.lineWidth = 2; x.beginPath(); x.moveTo(F.sx(mx - 2.6 * u[0]), F.sy(my - 2.6 * u[1])); x.lineTo(F.sx(mx + 2.6 * u[0]), F.sy(my + 2.6 * u[1])); x.stroke();
+      const F = frame(x, [-3, 3], [-3, 3], "sensor 1 (standardized)", "sensor 2"); P.forEach(p => dot(x, F.sx(p[0]), F.sy(p[1]), css("--no"), 2.5)); x.strokeStyle = css("--yes"); x.lineWidth = 2; x.beginPath(); x.moveTo(F.sx(mx - 2.6 * u[0]), F.sy(my - 2.6 * u[1])); x.lineTo(F.sx(mx + 2.6 * u[0]), F.sy(my + 2.6 * u[1])); x.stroke();
       o.textContent = "covariance matrix [[" + f(a) + ", " + f(b) + "], [" + f(b) + ", " + f(d) + "]]\neigenvalues " + f(l1) + " and " + f(l2) + "\nPC1 direction (" + f(u[0]) + ", " + f(u[1]) + ") holds " + f(100 * l1 / (l1 + l2), 1) + "% of the variance\nKeeping only PC1 throws away " + f(100 * l2 / (l1 + l2), 1) + "% (the reconstruction error)."; }
     go();
   });
@@ -161,7 +174,7 @@
     const r = rng(31), y = []; for (let i = 0; i < 80; i++) y.push(50 + 2 * Math.sin(i / 6) + 1.2 * gauss(r)); const inj = [22, 47, 68]; y[22] += 7; y[47] -= 6; y[68] += 5;
     const x = canvas(box, W, 200, "Sensor trace with flagged points"), o = out(box), how = select(box, "Rule", [["z", "z-score: |x - mean| > k * sd"], ["iqr", "IQR fence: beyond k * IQR from the quartiles"]], go), k = slider(box, "k", 1, 4, .1, 3, v => f(v, 1), go);
     function go() { const m = mean(y), s = sd(y), q1 = quant(y, .25), q3 = quant(y, .75), flag = y.map(v => how() === "z" ? Math.abs(v - m) > k() * s : v < q1 - k() * (q3 - q1) || v > q3 + k() * (q3 - q1));
-      x.clearRect(0, 0, W, 200); const sx = i => 16 + i / 79 * (W - 32), sy = v => 190 - (v - 40) / 20 * 180; x.strokeStyle = css("--line"); x.beginPath(); y.forEach((v, i) => i ? x.lineTo(sx(i), sy(v)) : x.moveTo(sx(i), sy(v))); x.stroke(); y.forEach((v, i) => dot(x, sx(i), sy(v), flag[i] ? css("--yes") : css("--no"), flag[i] ? 4 : 2));
+      x.clearRect(0, 0, W, 200); const sx = i => 34 + i / 79 * (W - 46), sy = v => 172 - (v - 40) / 20 * 160; ticks(x, sx, sy, [0, 20, 40, 60, 79], [40, 45, 50, 55, 60], 34, 172, "reading number", "sensor value"); x.strokeStyle = css("--line"); x.beginPath(); y.forEach((v, i) => i ? x.lineTo(sx(i), sy(v)) : x.moveTo(sx(i), sy(v))); x.stroke(); y.forEach((v, i) => dot(x, sx(i), sy(v), flag[i] ? css("--yes") : css("--no"), flag[i] ? 4 : 2));
       const caught = inj.filter(i => flag[i]).length, fa = flag.filter((v, i) => v && !inj.includes(i)).length; o.textContent = "80 temperature readings (deg C); 3 faults were injected at positions 22, 47, 68\nflagged " + flag.filter(Boolean).length + " | injected faults caught " + caught + " of 3 | false alarms " + fa + "\nA lower k catches more faults and raises more false alarms. The right k depends on what each costs."; }
     go();
   });
@@ -171,7 +184,7 @@
     const x = canvas(box, W, 220, "Monthly demand with one-step-ahead forecasts over the last 12 months"), o = out(box), m = select(box, "Method", [["naive", "naive (last month)"], ["snaive", "seasonal-naive (same month last year)"], ["ma", "moving average"], ["ses", "simple exponential smoothing"]], go), w = slider(box, "Moving-average window", 2, 12, 1, 3, v => v + " mo", go), al = slider(box, "Smoothing alpha", .05, 1, .05, .3, v => f(v), go);
     function fc(t, k) { const hst = y.slice(0, t); if (k === "naive") return hst[t - 1]; if (k === "snaive") return hst[t - 12]; if (k === "ma") return mean(hst.slice(-w())); let l = hst[0]; for (let i = 1; i < t; i++) l = al() * hst[i] + (1 - al()) * l; return l; }
     function go() { const T = []; for (let t = 48; t < 60; t++) T.push(t); const P = T.map(t => fc(t, m())), mae = k => mean(T.map(t => Math.abs(y[t] - fc(t, k))));
-      x.clearRect(0, 0, W, 220); const sx = t => 16 + t / 59 * (W - 32), sy = v => 210 - (v - 150) / 200 * 200; x.strokeStyle = css("--no"); x.lineWidth = 1.5; x.beginPath(); y.forEach((v, t) => t ? x.lineTo(sx(t), sy(v)) : x.moveTo(sx(t), sy(v))); x.stroke(); T.forEach((t, i) => dot(x, sx(t), sy(P[i]), css("--yes"), 3.5));
+      x.clearRect(0, 0, W, 220); const sx = t => 38 + t / 59 * (W - 50), sy = v => 192 - (v - 150) / 200 * 180; ticks(x, sx, sy, [0, 12, 24, 36, 48, 59], [150, 200, 250, 300, 350], 38, 192, "month", "units"); x.strokeStyle = css("--no"); x.lineWidth = 1.5; x.beginPath(); y.forEach((v, t) => t ? x.lineTo(sx(t), sy(v)) : x.moveTo(sx(t), sy(v))); x.stroke(); T.forEach((t, i) => dot(x, sx(t), sy(P[i]), css("--yes"), 3.5));
       o.textContent = "60 months of demand (units). Each red dot is a forecast made using only earlier months.\nwalk-forward MAE over the last 12 months:\n  this method      " + f(mae(m()), 1) + " units\n  naive            " + f(mae("naive"), 1) + "\n  seasonal-naive   " + f(mae("snaive"), 1) + "\nA model earns its place only by beating the seasonal-naive line."; }
     go();
   });

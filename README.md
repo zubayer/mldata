@@ -24,7 +24,7 @@ Nothing is locked. Home shows Continue learning, the next concept, the tracks an
 
 ### The eight tracks
 
-Python and data foundations (49 concept lessons) · Practical statistics, math and exploration (16) · Supervised machine learning (25) · Unsupervised learning and anomaly detection (4) · Forecasting (3) · Deep learning and AI (10) · Industrial analytics and deployment (4) · Portfolio and career (2, plus the 16 project lessons).
+Python and data foundations (49 concept lessons) · Practical statistics, math and exploration (16) · Supervised machine learning (26) · Unsupervised learning and anomaly detection (4) · Forecasting (3) · Deep learning and AI (10) · Industrial analytics and deployment (4) · Portfolio and career (2, plus the 16 project lessons).
 
 ### How practice is graded
 

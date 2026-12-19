@@ -463,7 +463,7 @@ from sklearn.svm import SVC
 from sklearn.metrics import roc_auc_score
 X, y = make_classification(n_samples=500, n_informative=4, random_state=0)
 X_tr, X_te, y_tr, y_te = train_test_split(X, y, stratify=y, random_state=0)
-pipe = Pipeline([("scale", StandardScaler()), ("svm-rbf", "svm-linear", SVC())])
+pipe = Pipeline([("scale", StandardScaler()), ("svc", SVC())])
 gs = GridSearchCV(pipe, {"svc__C": [0.1, 1, 10], "svc__gamma": [0.01, 0.1]}, cv=5, scoring="roc_auc").fit(X_tr, y_tr)
 print(gs.best_params_, round(gs.best_score_, 3), round(roc_auc_score(y_te, gs.decision_function(X_te)), 3))
 print(len(gs.cv_results_["params"]) * 5 + 1, "models fitted")`,

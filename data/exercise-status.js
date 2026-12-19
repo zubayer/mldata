@@ -110,6 +110,30 @@ MLDATA.exStatus = {
 "tr-split:1": true,
 "tr-forest:0": true,
 "tr-imp:0": true,
-"tr-boost:0": true
+"tr-boost:0": true,
+"un-kmeans:0": true,
+"un-choose:0": true,
+"un-pca:0": true,
+"un-anom:0": true,
+"ts-base:0": true,
+"ts-smooth:1": true,
+"ts-cv:0": true,
+"ts-cv:1": true,
+"dl-neuron:0": true,
+"dl-backprop:0": true,
+"dl-conv:0": true,
+"dl-attn:0": true,
+"tx-tfidf:0": true,
+"tx-llm:0": true,
+"cv-metrics:0": true,
+"sp-surv:0": true,
+"sp-causal:0": true,
+"sp-rec:0": true,
+"xp-explain:0": true,
+"ie-oee:0": true,
+"ie-oee:1": true,
+"dp-save:0": true,
+"dp-drift:0": true,
+"pf-report:1": true
 };
-MLDATA.exMeta = {"when": "2026-12-18", "python": "3.13.18", "sqlite": "3.53.1", "python_exercises": 89, "sql_exercises": 10, "samples_and_predictions": 99, "failed": 1};
+MLDATA.exMeta = {"when": "2026-12-18", "python": "3.13.18", "sqlite": "3.53.1", "python_exercises": 113, "sql_exercises": 10, "samples_and_predictions": 120, "failed": 0};
